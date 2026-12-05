@@ -14,7 +14,7 @@ import time
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -27,6 +27,7 @@ from core import (
     IGNORE_DIRS,
     MAX_ROUNDS_LIMIT,
     ROLE_PRESETS,
+    TeamCancelledError,
     clamp_rounds,
     list_agy_models,
     read_existing_project,
@@ -48,6 +49,23 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 # Maps run_id -> resolved workspace Path (supports both new runs and existing project folders)
 RUN_WORKSPACES: Dict[str, Path] = {}
+# Maps run_id -> active run control dict {"cancel_event": Event, "clients": set[httpx.Client]}
+RUN_CONTROLS: Dict[str, Dict[str, Any]] = {}
+
+
+def _cancel_run(run_id: str) -> bool:
+    ctrl = RUN_CONTROLS.get(run_id)
+    if not ctrl:
+        return False
+    cancel_ev: threading.Event = ctrl["cancel_event"]
+    cancel_ev.set()
+    clients: Set[httpx.Client] = ctrl["clients"]
+    for c in list(clients):
+        try:
+            c.close()
+        except Exception:
+            pass
+    return True
 
 
 class AgentConfig(BaseModel):
@@ -146,7 +164,13 @@ def _truncate_output(text: str) -> str:
     return text[:MAX_OUTPUT_CHARS] + "\n... [output truncated] ..."
 
 
-def _invoke_team_loop(req: RunRequest, workspace: Path, on_event: Any) -> Any:
+def _invoke_team_loop(
+    req: RunRequest,
+    workspace: Path,
+    on_event: Any,
+    cancel_event: Optional[threading.Event] = None,
+    active_clients: Optional[Set[httpx.Client]] = None,
+) -> Any:
     sig = inspect.signature(run_team_loop)
     params = sig.parameters
     has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
@@ -170,6 +194,8 @@ def _invoke_team_loop(req: RunRequest, workspace: Path, on_event: Any) -> Any:
         "max_rounds": effective_rounds,
         "enable_loop": req.enable_loop,
         "agents": agents_payload,
+        "cancel_event": cancel_event,
+        "active_clients": active_clients,
         "on_event": on_event,
         "emit": on_event,
         "is_existing_project": is_existing,
@@ -301,6 +327,9 @@ async def run_agents(req: RunRequest) -> StreamingResponse:
 
     RUN_WORKSPACES[run_id] = workspace
     ev_queue: queue.Queue[Optional[Dict[str, Any]]] = queue.Queue()
+    cancel_event = threading.Event()
+    active_clients: Set[httpx.Client] = set()
+    RUN_CONTROLS[run_id] = {"cancel_event": cancel_event, "clients": active_clients}
 
     def on_event(ev: str, data: Dict[str, Any]) -> None:
         payload = dict(data) if isinstance(data, dict) else {"value": data}
@@ -309,10 +338,22 @@ async def run_agents(req: RunRequest) -> StreamingResponse:
 
     def worker() -> None:
         try:
-            _invoke_team_loop(req, workspace, on_event)
+            _invoke_team_loop(
+                req,
+                workspace,
+                on_event,
+                cancel_event=cancel_event,
+                active_clients=active_clients,
+            )
+        except TeamCancelledError as exc:
+            ev_queue.put({"event": "stopped", "data": {"message": str(exc), "run_id": run_id}})
         except Exception as exc:
-            ev_queue.put({"event": "error", "data": {"message": str(exc), "run_id": run_id}})
+            if cancel_event.is_set():
+                ev_queue.put({"event": "stopped", "data": {"message": "اجرا توسط کاربر متوقف شد.", "run_id": run_id}})
+            else:
+                ev_queue.put({"event": "error", "data": {"message": str(exc), "run_id": run_id}})
         finally:
+            RUN_CONTROLS.pop(run_id, None)
             ev_queue.put(None)
 
     threading.Thread(target=worker, daemon=True).start()
@@ -320,21 +361,31 @@ async def run_agents(req: RunRequest) -> StreamingResponse:
     async def event_stream():
         init_payload = {"event": "session", "data": {"run_id": run_id, "workspace": str(workspace)}}
         yield f"data: {json.dumps(init_payload, ensure_ascii=False)}\n\n"
-        while True:
-            try:
-                item = await asyncio.to_thread(ev_queue.get, True, 0.4)
-            except queue.Empty:
-                yield ": keep-alive\n\n"
-                continue
-            if item is None:
-                break
-            yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+        try:
+            while True:
+                try:
+                    item = await asyncio.to_thread(ev_queue.get, True, 0.4)
+                except queue.Empty:
+                    yield ": keep-alive\n\n"
+                    continue
+                if item is None:
+                    break
+                yield f"data: {json.dumps(item, ensure_ascii=False)}\n\n"
+        except asyncio.CancelledError:
+            _cancel_run(run_id)
+            raise
 
     return StreamingResponse(
         event_stream(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.post("/api/run/{run_id}/stop")
+async def stop_run(run_id: str) -> Dict[str, Any]:
+    stopped = _cancel_run(run_id)
+    return {"ok": True, "run_id": run_id, "stopped": stopped}
 
 
 @app.get("/api/runs/{run_id}/files")

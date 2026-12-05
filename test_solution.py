@@ -186,7 +186,17 @@ def test_dynamic_agent_order_and_loop_controls(monkeypatch, tmp_path: Path) -> N
 
     call_log = []
 
-    def fake_llm_json(base_url, model, system_prompt, user_prompt, api_key="", provider="cli2api", timeout=120.0):
+    def fake_llm_json(
+        base_url,
+        model,
+        system_prompt,
+        user_prompt,
+        api_key="",
+        provider="cli2api",
+        timeout=None,
+        cancel_event=None,
+        active_clients=None,
+    ):
         call_log.append(system_prompt)
         if "CUSTOM_PLANNER" in system_prompt:
             return {"plan_fa": "پلن تست", "files": ["demo.py"], "criteria": ["ok"]}
@@ -235,3 +245,29 @@ def test_dynamic_agent_order_and_loop_controls(monkeypatch, tmp_path: Path) -> N
     assert st_reordered.round_num == 1
     assert "CUSTOM_REVIEWER" in call_log[0]
     assert "CUSTOM_PLANNER" in call_log[1]
+
+
+def test_no_llm_timeout_and_stop_endpoint(tmp_path: Path) -> None:
+    import inspect
+    import threading
+    import pytest
+    import core
+
+    # 1. call_llm_json must have timeout=None (no timeout)
+    sig = inspect.signature(core.call_llm_json)
+    assert sig.parameters["timeout"].default is None
+
+    # 2. run_team_loop stops immediately when cancel_event is already set
+    ev = threading.Event()
+    ev.set()
+    with pytest.raises(core.TeamCancelledError):
+        core.run_team_loop(goal="stop test", workspace=tmp_path / "cancel_ws", cancel_event=ev)
+
+    # 3. Stop endpoint works and UI contains stopTeamBtn
+    res = client.post("/api/run/nonexistent123/stop")
+    assert res.status_code == 200
+    assert res.json()["ok"] is True
+
+    html = client.get("/").text
+    assert "stopTeamBtn" in html
+    assert "/stop" in html

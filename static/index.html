@@ -191,6 +191,18 @@
       padding: 5px 11px;
     }
     button.run-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    button.stop-btn {
+      background: var(--red);
+      border: none;
+      color: #fff;
+      padding: 6px 12px;
+    }
+    button.stop-btn:hover:not(:disabled) { filter: brightness(1.1); }
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
     button.icon-btn { padding: 5px 8px; }
     a.nav-link {
       text-decoration: none;
@@ -957,7 +969,10 @@ print("Hello from Cursor Multi-Agent Studio!")
               <input type="number" id="maxRoundsInput" class="rounds-input" min="1" max="50" value="4" title="حداکثر تعداد دور (۱ تا ۵۰)" />
               <span class="loop-status-pill" id="loopStatusPill">تا 4 دور</span>
             </div>
-            <button class="primary" id="startTeamBtn">🚀 اجرای تیم ایجنت‌ها</button>
+            <div class="composer-actions">
+              <button class="stop-btn" id="stopTeamBtn" style="display:none;" title="توقف فوری اجرای تیم ایجنت‌ها">⏹ توقف</button>
+              <button class="primary" id="startTeamBtn">🚀 اجرای تیم ایجنت‌ها</button>
+            </div>
           </div>
         </div>
       </aside>
@@ -1171,7 +1186,9 @@ print("Hello from Cursor Multi-Agent Studio!")
       agents: createDefaultAgents(DEFAULT_MODELS[0]),
       editingAgentId: null,
       activeAgentId: null,
-      activeAgentStatus: ""
+      activeAgentStatus: "",
+      teamAbortController: null,
+      stopRequested: false
     };
 
     const $ = (id) => document.getElementById(id);
@@ -2045,6 +2062,10 @@ print("Hello from Cursor Multi-Agent Studio!")
         refreshWorkspaceFiles();
         const summary = data.summary || `پایان در ${data.rounds || 1} دور | تایید: ${data.approved ? "✅" : "⚠️"} | تست‌ها: ${data.tests_passed ? "✅" : "⚠️"}`;
         addChatMessage("system", "✅ پایان اجرا", summary);
+      } else if (ev === "stopped") {
+        resetAgentStates();
+        refreshWorkspaceFiles();
+        addChatMessage("system", "⏹ متوقف شد", data.message || "اجرا توسط کاربر متوقف شد.");
       } else if (ev === "error") {
         resetAgentStates();
         addChatMessage("security", "❌ خطا", data.message || "خطای غیرمنتظره");
@@ -2061,8 +2082,12 @@ print("Hello from Cursor Multi-Agent Studio!")
       }
 
       state.runningTeam = true;
+      state.stopRequested = false;
+      state.teamAbortController = new AbortController();
       $("startTeamBtn").disabled = true;
       $("startTeamBtn").textContent = "⏳ در حال اجرا...";
+      $("stopTeamBtn").style.display = "inline-flex";
+      $("stopTeamBtn").disabled = false;
       renderAgentsList();
 
       const enableLoop = $("enableLoopChk").checked;
@@ -2090,7 +2115,8 @@ print("Hello from Cursor Multi-Agent Studio!")
         const res = await fetch("/api/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          signal: state.teamAbortController.signal
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -2116,16 +2142,36 @@ print("Hello from Cursor Multi-Agent Studio!")
           }
         }
       } catch (err) {
-        addChatMessage("security", "❌ خطای شبکه", String(err));
+        if (state.stopRequested || (err && err.name === "AbortError")) {
+          addChatMessage("system", "⏹ متوقف شد", "اجرای تیم ایجنت‌ها توسط کاربر متوقف شد.");
+        } else {
+          addChatMessage("security", "❌ خطای شبکه", String(err));
+        }
       } finally {
         state.runningTeam = false;
+        state.teamAbortController = null;
         $("startTeamBtn").disabled = false;
         $("startTeamBtn").textContent = "🚀 اجرای تیم ایجنت‌ها";
+        $("stopTeamBtn").style.display = "none";
         resetAgentStates();
       }
     }
 
+    async function stopTeamRun() {
+      if (!state.runningTeam) return;
+      state.stopRequested = true;
+      $("stopTeamBtn").disabled = true;
+      const currentRunId = state.runId;
+      if (currentRunId) {
+        fetch(`/api/run/${encodeURIComponent(currentRunId)}/stop`, { method: "POST" }).catch(() => {});
+      }
+      if (state.teamAbortController) {
+        try { state.teamAbortController.abort(); } catch (e) {}
+      }
+    }
+
     $("startTeamBtn").addEventListener("click", startTeamRun);
+    $("stopTeamBtn").addEventListener("click", stopTeamRun);
     $("zipBtn").addEventListener("click", () => {
       if (state.runId) window.open(`/api/download/${encodeURIComponent(state.runId)}`, "_blank");
     });

@@ -16,9 +16,10 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Set
 
 import httpx
 
@@ -333,6 +334,10 @@ def _extract_json_object(text: str) -> Dict[str, Any]:
         raise
 
 
+class TeamCancelledError(Exception):
+    """Raised when the user stops an in-progress multi-agent run."""
+
+
 def call_llm_json(
     base_url: str,
     model: str,
@@ -340,9 +345,14 @@ def call_llm_json(
     user_prompt: str,
     api_key: str = "",
     provider: str = "cli2api",
-    timeout: float = 120.0,
+    timeout: Optional[float] = None,
+    cancel_event: Optional[threading.Event] = None,
+    active_clients: Optional[Set[httpx.Client]] = None,
 ) -> Dict[str, Any]:
-    """Unified OpenAI-compatible JSON call supporting CLI_to_API, Ollama, llama.cpp, and OpenAI."""
+    """Unified OpenAI-compatible JSON call supporting CLI_to_API, Ollama, llama.cpp, and OpenAI (no timeout by default)."""
+    if cancel_event and cancel_event.is_set():
+        raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
+
     url = _completions_url(base_url)
     headers = {"Content-Type": "application/json"}
     if api_key:
@@ -361,11 +371,29 @@ def call_llm_json(
     if provider != "llamacpp":
         payload["response_format"] = {"type": "json_object"}
 
-    with httpx.Client(timeout=timeout) as client:
+    client = httpx.Client(timeout=timeout)
+    if active_clients is not None:
+        active_clients.add(client)
+    try:
         res = client.post(url, headers=headers, json=payload)
+        if cancel_event and cancel_event.is_set():
+            raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
         if res.status_code >= 400:
             raise RuntimeError(f"Provider ({provider}) HTTP {res.status_code}: {res.text[:250]}")
         content = res.json()["choices"][0]["message"]["content"]
+    except TeamCancelledError:
+        raise
+    except Exception:
+        if cancel_event and cancel_event.is_set():
+            raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
+        raise
+    finally:
+        if active_clients is not None:
+            active_clients.discard(client)
+        try:
+            client.close()
+        except Exception:
+            pass
     return content if isinstance(content, dict) else _extract_json_object(str(content))
 
 
@@ -496,6 +524,8 @@ def run_team_loop(
     max_rounds: int = 4,
     enable_loop: bool = True,
     agents: Optional[List[Any]] = None,
+    cancel_event: Optional[threading.Event] = None,
+    active_clients: Optional[Set[httpx.Client]] = None,
     on_event: Optional[Callable[[str, Dict[str, Any]], None]] = None,
 ) -> TeamState:
     effective_rounds = clamp_rounds(max_rounds, enable_loop=enable_loop)
@@ -556,11 +586,31 @@ def run_team_loop(
     tests_executed = False
     recent_notes: List[str] = []
 
+    def check_cancelled() -> None:
+        if cancel_event and cancel_event.is_set():
+            raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
+
+    def invoke_llm(model_name: str, sys_prompt: str, usr_prompt: str) -> Dict[str, Any]:
+        check_cancelled()
+        return call_llm_json(
+            base_url=base_url,
+            model=model_name,
+            api_key=api_key,
+            provider=provider,
+            system_prompt=sys_prompt,
+            user_prompt=usr_prompt,
+            timeout=None,
+            cancel_event=cancel_event,
+            active_clients=active_clients,
+        )
+
     for r in range(1, effective_rounds + 1):
+        check_cancelled()
         state.round_num = r
         round_approved = True
 
         for agent in active_agents:
+            check_cancelled()
             if r > 1 and agent.run_once:
                 continue
 
@@ -596,14 +646,7 @@ def run_team_loop(
                 if r > 1 and state.last_critique:
                     user_prompt += f"\nPrevious Critique: {state.last_critique}\n"
 
-                arch = call_llm_json(
-                    base_url=base_url,
-                    model=agent.model,
-                    api_key=api_key,
-                    provider=provider,
-                    system_prompt=sys_prompt,
-                    user_prompt=user_prompt,
-                )
+                arch = invoke_llm(agent.model, sys_prompt, user_prompt)
                 state.plan = str(arch.get("plan_fa") or arch.get("plan") or "طراحی ماژولار + تست واحد")
                 state.acceptance_criteria = list(arch.get("criteria") or state.acceptance_criteria or ["همه تست‌های pytest پاس شوند"])
                 recent_notes.append(f"[{agent.name}] {state.plan}")
@@ -647,14 +690,7 @@ def run_team_loop(
                         "Fix every bug, edge-case, or issue reported and make sure pytest passes 100%."
                     )
 
-                coder = call_llm_json(
-                    base_url=base_url,
-                    model=agent.model,
-                    api_key=api_key,
-                    provider=provider,
-                    system_prompt=sys_prompt,
-                    user_prompt=coder_prompt,
-                )
+                coder = invoke_llm(agent.model, sys_prompt, coder_prompt)
                 written = _apply_agent_files(state, workspace, coder.get("files"), is_existing_project)
                 html_files = [k for k in state.files.keys() if k.endswith(".html")]
                 summary = str(coder.get("summary_fa") or coder.get("summary") or "کد و تغییرات اعمال شد.")
@@ -703,13 +739,10 @@ def run_team_loop(
                     f"{agent.system_prompt}\n"
                     'Reply ONLY with JSON: {"approved": true/false, "critique_fa": "short Persian review or exact bug to fix"}'
                 )
-                tester = call_llm_json(
-                    base_url=base_url,
-                    model=agent.model,
-                    api_key=api_key,
-                    provider=provider,
-                    system_prompt=sys_prompt,
-                    user_prompt=(
+                tester = invoke_llm(
+                    agent.model,
+                    sys_prompt,
+                    (
                         f"Goal: {goal}\n"
                         f"Criteria: {json.dumps(state.acceptance_criteria, ensure_ascii=False)}\n"
                         f"Real pytest passed: {state.last_test_passed}\n"
@@ -753,14 +786,7 @@ def run_team_loop(
                     f"{agent.system_prompt}\n"
                     'Reply ONLY with JSON: {"secure": true/false, "audit_fa": "short Persian security verdict or exact flaw to patch"}'
                 )
-                sec = call_llm_json(
-                    base_url=base_url,
-                    model=agent.model,
-                    api_key=api_key,
-                    provider=provider,
-                    system_prompt=sys_prompt,
-                    user_prompt=f"Goal: {goal}{existing_context}{notes_context}",
-                )
+                sec = invoke_llm(agent.model, sys_prompt, f"Goal: {goal}{existing_context}{notes_context}")
                 is_secure = bool(sec.get("secure", sec.get("approved", True)))
                 state.secure = is_secure
                 audit_msg = str(sec.get("audit_fa") or sec.get("critique_fa") or ("امنیت کد تایید شد." if is_secure else "حفره امنیتی پیدا شد."))
@@ -798,13 +824,10 @@ def run_team_loop(
                     f"{agent.system_prompt}\n"
                     'Reply ONLY with JSON: {"approved": true/false, "feedback_fa": "short Persian review or requested change"}'
                 )
-                rev = call_llm_json(
-                    base_url=base_url,
-                    model=agent.model,
-                    api_key=api_key,
-                    provider=provider,
-                    system_prompt=sys_prompt,
-                    user_prompt=(
+                rev = invoke_llm(
+                    agent.model,
+                    sys_prompt,
+                    (
                         f"Goal: {goal}\n"
                         f"Architect Plan: {state.plan or 'N/A'}\n"
                         f"Real pytest passed: {state.last_test_passed}\n"
@@ -848,13 +871,10 @@ def run_team_loop(
                     'Reply ONLY with JSON: {"summary_fa": "short Persian response or report", '
                     '"files": {"optional/file.py": "optional updated content"}, "approved": true}'
                 )
-                res = call_llm_json(
-                    base_url=base_url,
-                    model=agent.model,
-                    api_key=api_key,
-                    provider=provider,
-                    system_prompt=sys_prompt,
-                    user_prompt=(
+                res = invoke_llm(
+                    agent.model,
+                    sys_prompt,
+                    (
                         f"Goal: {goal}\n"
                         f"Architect Plan: {state.plan or 'N/A'}\n"
                         f"{existing_context}{notes_context}"
