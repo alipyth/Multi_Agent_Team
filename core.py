@@ -1,0 +1,926 @@
+"""
+Mini Multi-Agent Team (Pure Python, ZERO frameworks!)
+Dynamic Multi-Agent Pipeline with Custom Roles, Reordering, and Configurable Loop (1-50 or Disabled).
+Supports:
+  - Multiple OpenAI-compatible providers: CLI_to_API, Ollama, llama.cpp, OpenAI / Custom API
+  - Existing Project Folder editing (reads real files, applies edits in-place, computes real diffs)
+  - Live HTML/JS Sandbox & Auto README export
+"""
+
+from __future__ import annotations
+
+import difflib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+import httpx
+
+DEFAULT_CLI2API_URL = os.getenv("CLI2API_URL", "http://localhost:8787")
+MAX_ROUNDS_LIMIT = 50
+
+ALLOWED_EXTS = (".py", ".txt", ".md", ".json", ".html", ".css", ".js", ".ts", ".tsx", ".jsx", ".yml", ".yaml")
+IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".pytest_cache", "dist", "build", ".next"}
+
+
+DEFAULT_SYSTEM_PROMPTS: Dict[str, str] = {
+    "planner": (
+        "You are the Software Architect in a multi-agent engineering team. "
+        "If existing project files are provided, plan targeted modifications/additions on those exact relative paths without breaking existing functionality. "
+        "Otherwise design a clean minimal solution (and include self-contained index.html if the goal asks for a web app/game)."
+    ),
+    "coder": (
+        "You are the Senior Coder in a multi-agent engineering team. "
+        "Write clean, well-structured, production-quality code. "
+        "Return ONLY the files you created or modified in the JSON 'files' object (use exact relative paths when editing an existing project). "
+        "Include a pytest file (e.g. test_solution.py) to verify your changes. "
+        "If the goal involves a web UI/game, include a self-contained single-file 'index.html' (inline CSS/JS)."
+    ),
+    "tester": (
+        "You are the strict QA Tester & Code Reviewer in a multi-agent engineering team. "
+        "Inspect the files and the REAL pytest output. "
+        "Approve ONLY if real tests passed AND all acceptance criteria are met cleanly."
+    ),
+    "security": (
+        "You are the Security Auditor (Red Team) in a multi-agent engineering team. "
+        "Inspect the code for real security flaws (eval/exec, XSS/innerHTML injection, command injection, path traversal, crash inputs, hardcoded secrets). "
+        "Be practical: if no real security flaw exists, approve with secure=true."
+    ),
+    "reviewer": (
+        "You are a Senior Code Reviewer in a multi-agent engineering team. "
+        "Review code quality, readability, edge cases, and adherence to the goal. "
+        "Approve if the implementation is clean and meets expectations; otherwise give concise actionable feedback."
+    ),
+    "custom": (
+        "You are a specialized AI agent collaborating in a multi-agent software team. "
+        "Fulfill your assigned role carefully based on the project goal and current workspace files."
+    ),
+}
+
+
+ROLE_PRESETS: List[Dict[str, Any]] = [
+    {
+        "preset_id": "architect",
+        "name": "معمار (Architect)",
+        "icon": "🏗️",
+        "role_type": "planner",
+        "run_once": True,
+        "system_prompt": DEFAULT_SYSTEM_PROMPTS["planner"],
+    },
+    {
+        "preset_id": "coder",
+        "name": "برنامه‌نویس (Coder)",
+        "icon": "💻",
+        "role_type": "coder",
+        "run_once": False,
+        "system_prompt": DEFAULT_SYSTEM_PROMPTS["coder"],
+    },
+    {
+        "preset_id": "tester",
+        "name": "تستر و منتقد (Tester)",
+        "icon": "🧪",
+        "role_type": "tester",
+        "run_once": False,
+        "system_prompt": DEFAULT_SYSTEM_PROMPTS["tester"],
+    },
+    {
+        "preset_id": "security",
+        "name": "ممیز امنیت (Security)",
+        "icon": "🛡️",
+        "role_type": "security",
+        "run_once": False,
+        "system_prompt": DEFAULT_SYSTEM_PROMPTS["security"],
+    },
+    {
+        "preset_id": "ui_designer",
+        "name": "طراح UI/UX",
+        "icon": "🎨",
+        "role_type": "coder",
+        "run_once": False,
+        "system_prompt": (
+            "You are a Senior UI/UX Designer & Frontend Engineer. "
+            "Polish visual layout, typography, spacing, responsiveness, accessibility, and interactive states in HTML/CSS/JS files without breaking logic."
+        ),
+    },
+    {
+        "preset_id": "optimizer",
+        "name": "بهینه‌ساز کد (Optimizer)",
+        "icon": "⚡",
+        "role_type": "coder",
+        "run_once": False,
+        "system_prompt": (
+            "You are a Performance & Refactoring Specialist. "
+            "Optimize algorithms, remove duplication, improve clarity and type safety while keeping all tests passing."
+        ),
+    },
+    {
+        "preset_id": "reviewer",
+        "name": "بازبین کد (Reviewer)",
+        "icon": "🔍",
+        "role_type": "reviewer",
+        "run_once": False,
+        "system_prompt": DEFAULT_SYSTEM_PROMPTS["reviewer"],
+    },
+    {
+        "preset_id": "docs_writer",
+        "name": "مستندساز (Docs Writer)",
+        "icon": "📝",
+        "role_type": "custom",
+        "run_once": False,
+        "system_prompt": (
+            "You are a Technical Writer. "
+            "Improve docstrings, comments, and README documentation clearly and concisely without breaking code."
+        ),
+    },
+    {
+        "preset_id": "custom",
+        "name": "ایجنت سفارشی",
+        "icon": "🤖",
+        "role_type": "custom",
+        "run_once": False,
+        "system_prompt": DEFAULT_SYSTEM_PROMPTS["custom"],
+    },
+]
+
+
+@dataclass
+class AgentSpec:
+    id: str
+    name: str
+    icon: str = "🤖"
+    role_type: str = "custom"  # "planner" | "coder" | "tester" | "security" | "reviewer" | "custom"
+    model: str = "agy/gemini-4-neon-low"
+    system_prompt: str = ""
+    enabled: bool = True
+    run_once: bool = False
+
+
+@dataclass
+class AgentMessage:
+    round_num: int
+    role: str
+    title: str
+    content: str
+    meta: Dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class TeamState:
+    goal: str
+    workspace: Path
+    is_existing_project: bool = False
+    max_rounds: int = 4
+    enable_loop: bool = True
+    round_num: int = 0
+    plan: str = ""
+    acceptance_criteria: List[str] = field(default_factory=list)
+    files: Dict[str, str] = field(default_factory=dict)
+    prev_files: Dict[str, str] = field(default_factory=dict)
+    last_diffs: Dict[str, str] = field(default_factory=dict)
+    last_test_passed: bool = False
+    last_test_output: str = ""
+    last_critique: str = ""
+    approved: bool = False
+    secure: bool = True
+    history: List[AgentMessage] = field(default_factory=list)
+
+
+def default_agents(
+    architect_model: str = "agy/gemini-4-neon-low",
+    coder_model: str = "agy/gemini-4-neon-low",
+    tester_model: str = "agy/gemini-4-neon-low",
+    security_model: str = "agy/gemini-4-neon-low",
+    enable_security: bool = True,
+) -> List[AgentSpec]:
+    return [
+        AgentSpec(
+            id="architect",
+            name="معمار (Architect)",
+            icon="🏗️",
+            role_type="planner",
+            model=architect_model,
+            system_prompt=DEFAULT_SYSTEM_PROMPTS["planner"],
+            enabled=True,
+            run_once=True,
+        ),
+        AgentSpec(
+            id="coder",
+            name="برنامه‌نویس (Coder)",
+            icon="💻",
+            role_type="coder",
+            model=coder_model,
+            system_prompt=DEFAULT_SYSTEM_PROMPTS["coder"],
+            enabled=True,
+            run_once=False,
+        ),
+        AgentSpec(
+            id="tester",
+            name="تستر و منتقد (Tester)",
+            icon="🧪",
+            role_type="tester",
+            model=tester_model,
+            system_prompt=DEFAULT_SYSTEM_PROMPTS["tester"],
+            enabled=True,
+            run_once=False,
+        ),
+        AgentSpec(
+            id="security",
+            name="ممیز امنیت (Security)",
+            icon="🛡️",
+            role_type="security",
+            model=security_model,
+            system_prompt=DEFAULT_SYSTEM_PROMPTS["security"],
+            enabled=enable_security,
+            run_once=False,
+        ),
+    ]
+
+
+def normalize_agents(
+    raw_agents: Optional[List[Any]],
+    default_model: str = "agy/gemini-4-neon-low",
+) -> List[AgentSpec]:
+    if not raw_agents:
+        return []
+    out: List[AgentSpec] = []
+    valid_types = {"planner", "coder", "tester", "security", "reviewer", "custom"}
+    for idx, item in enumerate(raw_agents):
+        if isinstance(item, AgentSpec):
+            spec = item
+        elif isinstance(item, dict):
+            role_type = str(item.get("role_type") or item.get("role") or "custom").strip().lower()
+            if role_type not in valid_types:
+                role_type = "custom"
+            agent_id = str(item.get("id") or f"agent_{idx + 1}").strip()
+            name = str(item.get("name") or f"Agent {idx + 1}").strip()
+            icon = str(item.get("icon") or "🤖").strip() or "🤖"
+            model = str(item.get("model") or default_model).strip() or default_model
+            prompt = str(item.get("system_prompt") or "").strip() or DEFAULT_SYSTEM_PROMPTS.get(role_type, DEFAULT_SYSTEM_PROMPTS["custom"])
+            enabled = bool(item.get("enabled", True))
+            run_once = bool(item.get("run_once", role_type == "planner"))
+            spec = AgentSpec(
+                id=agent_id,
+                name=name,
+                icon=icon,
+                role_type=role_type,
+                model=model,
+                system_prompt=prompt,
+                enabled=enabled,
+                run_once=run_once,
+            )
+        else:
+            continue
+        out.append(spec)
+    return out
+
+
+def clamp_rounds(max_rounds: int, enable_loop: bool = True) -> int:
+    if not enable_loop:
+        return 1
+    try:
+        n = int(max_rounds)
+    except Exception:
+        n = 4
+    return max(1, min(n, MAX_ROUNDS_LIMIT))
+
+
+def list_agy_models() -> List[Dict[str, str]]:
+    agy_bin = shutil.which("agy") or os.path.join(os.environ.get("LOCALAPPDATA", ""), "agy", "bin", "agy.exe")
+    if not os.path.isfile(agy_bin):
+        return []
+    try:
+        proc = subprocess.run([agy_bin, "models"], capture_output=True, text=True, timeout=12, encoding="utf-8", errors="replace")
+        out = []
+        for line in proc.stdout.splitlines():
+            if "\t" in line:
+                mid, label = line.split("\t", 1)
+                if mid.strip():
+                    out.append({"id": f"agy/{mid.strip()}", "label": f"agy / {label.strip()}"})
+        return out
+    except Exception:
+        return []
+
+
+def _completions_url(base_url: str) -> str:
+    u = base_url.rstrip("/")
+    if u.endswith("/chat/completions"):
+        return u
+    if u.endswith("/v1"):
+        return f"{u}/chat/completions"
+    return f"{u}/v1/chat/completions"
+
+
+def _extract_json_object(text: str) -> Dict[str, Any]:
+    """Robust JSON parser for Ollama / llama.cpp / OpenAI / CLI_to_API outputs."""
+    s = (text or "").strip()
+    if s.startswith("```"):
+        s = re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", s)
+        s = re.sub(r"\s*```$", "", s)
+    s = re.sub(r"<think>[\s\S]*?</think>", "", s).strip()
+    try:
+        return json.loads(s)
+    except Exception:
+        start = s.find("{")
+        end = s.rfind("}")
+        if start != -1 and end > start:
+            return json.loads(s[start : end + 1])
+        raise
+
+
+def call_llm_json(
+    base_url: str,
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    api_key: str = "",
+    provider: str = "cli2api",
+    timeout: float = 120.0,
+) -> Dict[str, Any]:
+    """Unified OpenAI-compatible JSON call supporting CLI_to_API, Ollama, llama.cpp, and OpenAI."""
+    url = _completions_url(base_url)
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    elif provider == "ollama":
+        headers["Authorization"] = "Bearer ollama"
+
+    payload: Dict[str, Any] = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "stream": False,
+    }
+    if provider != "llamacpp":
+        payload["response_format"] = {"type": "json_object"}
+
+    with httpx.Client(timeout=timeout) as client:
+        res = client.post(url, headers=headers, json=payload)
+        if res.status_code >= 400:
+            raise RuntimeError(f"Provider ({provider}) HTTP {res.status_code}: {res.text[:250]}")
+        content = res.json()["choices"][0]["message"]["content"]
+    return content if isinstance(content, dict) else _extract_json_object(str(content))
+
+
+def read_existing_project(workspace: Path, max_files: int = 25, max_chars_per_file: int = 12000) -> Dict[str, str]:
+    """Read existing source files from a user-provided project folder safely."""
+    loaded: Dict[str, str] = {}
+    if not workspace.is_dir():
+        return loaded
+    root = workspace.resolve()
+    for path in sorted(root.rglob("*")):
+        if len(loaded) >= max_files:
+            break
+        if any(part in IGNORE_DIRS for part in path.parts):
+            continue
+        if not path.is_file() or not path.name.endswith(ALLOWED_EXTS):
+            continue
+        try:
+            rel = path.relative_to(root).as_posix()
+            txt = path.read_text(encoding="utf-8", errors="replace")
+            if len(txt) <= max_chars_per_file:
+                loaded[rel] = txt
+        except Exception:
+            continue
+    return loaded
+
+
+def run_workspace_tests(workspace: Path) -> tuple[bool, str]:
+    """Real execution ground truth: run pytest inside the workspace."""
+    workspace.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, "-m", "pytest", "-q", "--tb=short"]
+    try:
+        proc = subprocess.run(cmd, cwd=str(workspace), capture_output=True, text=True, timeout=30, encoding="utf-8", errors="replace")
+        output = (proc.stdout + "\n" + proc.stderr).strip()
+        if proc.returncode == 5:  # no tests collected
+            main_py = workspace / "main.py"
+            if main_py.exists():
+                p2 = subprocess.run([sys.executable, str(main_py)], cwd=str(workspace), capture_output=True, text=True, timeout=20, encoding="utf-8", errors="replace")
+                return p2.returncode == 0, (p2.stdout + "\n" + p2.stderr).strip()
+            if any(workspace.rglob("*.html")):
+                return True, "HTML/JS web app ready (no pytest tests collected)."
+        return proc.returncode == 0, output or "(no output)"
+    except Exception as exc:
+        return False, f"Execution error: {exc}"
+
+
+def _write_files(workspace: Path, files: Dict[str, str], allow_subdirs: bool = False) -> None:
+    workspace.mkdir(parents=True, exist_ok=True)
+    root = workspace.resolve()
+    for rel_path, content in files.items():
+        clean = str(rel_path).replace("\\", "/").lstrip("/")
+        target = (root / clean).resolve() if allow_subdirs else (root / Path(clean).name).resolve()
+        if not str(target).startswith(str(root)):
+            continue  # prevent path traversal
+        if not target.name.endswith(ALLOWED_EXTS):
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(str(content), encoding="utf-8")
+
+
+def _compute_diffs(old_files: Dict[str, str], new_files: Dict[str, str]) -> Dict[str, str]:
+    diffs: Dict[str, str] = {}
+    for name, new_txt in new_files.items():
+        old_txt = old_files.get(name, "")
+        if old_txt == new_txt:
+            continue
+        lines = list(
+            difflib.unified_diff(
+                old_txt.splitlines(),
+                new_txt.splitlines(),
+                fromfile=f"before/{name}",
+                tofile=f"after/{name}",
+                lineterm="",
+            )
+        )
+        if lines:
+            diffs[name] = "\n".join(lines)
+    return diffs
+
+
+def _write_auto_readme(state: TeamState) -> None:
+    state.workspace.mkdir(parents=True, exist_ok=True)
+    if state.is_existing_project and (state.workspace / "README.md").exists():
+        return  # don't overwrite an existing project's README
+    file_bullets = "\n".join(f"- `{name}`" for name in state.files.keys())
+    criteria_bullets = "\n".join(f"- {c}" for c in state.acceptance_criteria)
+    readme = (
+        f"# AI Multi-Agent Output\n\n"
+        f"**Goal:** {state.goal}\n\n"
+        f"**Rounds:** {state.round_num} | **Loop Enabled:** {state.enable_loop} | "
+        f"**Tests Passed:** {state.last_test_passed} | **Approved:** {state.approved}\n\n"
+        f"## Architecture Plan\n{state.plan or 'Custom multi-agent pipeline'}\n\n"
+        f"## Acceptance Criteria\n{criteria_bullets}\n\n"
+        f"## Generated Files\n{file_bullets}\n\n"
+        f"## Run Tests\n```bash\npytest -q\n```\n"
+    )
+    (state.workspace / "README.md").write_text(readme, encoding="utf-8")
+    state.files["README.md"] = readme
+
+
+def _apply_agent_files(
+    state: TeamState,
+    workspace: Path,
+    new_files: Any,
+    is_existing_project: bool,
+) -> List[str]:
+    if not isinstance(new_files, dict) or not new_files:
+        return []
+    state.prev_files = dict(state.files)
+    cleaned = {str(k).replace("\\", "/").lstrip("/"): str(v) for k, v in new_files.items()}
+    state.files.update(cleaned)
+    state.last_diffs = _compute_diffs(state.prev_files, state.files)
+    _write_files(workspace, cleaned, allow_subdirs=is_existing_project)
+    return list(cleaned.keys())
+
+
+def run_team_loop(
+    goal: str,
+    workspace: Path,
+    base_url: str = DEFAULT_CLI2API_URL,
+    provider: str = "cli2api",
+    architect_model: str = "agy/gemini-4-neon-low",
+    coder_model: str = "agy/gemini-4-neon-low",
+    tester_model: str = "agy/gemini-4-neon-low",
+    security_model: str = "agy/gemini-4-neon-low",
+    enable_security: bool = True,
+    is_existing_project: bool = False,
+    api_key: str = "",
+    max_rounds: int = 4,
+    enable_loop: bool = True,
+    agents: Optional[List[Any]] = None,
+    on_event: Optional[Callable[[str, Dict[str, Any]], None]] = None,
+) -> TeamState:
+    effective_rounds = clamp_rounds(max_rounds, enable_loop=enable_loop)
+    state = TeamState(
+        goal=goal,
+        workspace=workspace,
+        is_existing_project=is_existing_project,
+        max_rounds=effective_rounds,
+        enable_loop=enable_loop,
+    )
+
+    def emit(ev: str, data: Dict[str, Any]) -> None:
+        if on_event:
+            on_event(ev, data)
+
+    pipeline = normalize_agents(agents, default_model=coder_model)
+    if not pipeline:
+        pipeline = default_agents(
+            architect_model=architect_model,
+            coder_model=coder_model,
+            tester_model=tester_model,
+            security_model=security_model,
+            enable_security=enable_security,
+        )
+
+    active_agents = [a for a in pipeline if a.enabled]
+    if not active_agents:
+        raise ValueError("حداقل یک ایجنت باید فعال باشد (At least one agent must be enabled).")
+
+    if is_existing_project:
+        state.files = read_existing_project(workspace)
+        state.prev_files = dict(state.files)
+
+    emit(
+        "start",
+        {
+            "goal": goal,
+            "max_rounds": effective_rounds,
+            "enable_loop": enable_loop,
+            "workspace": str(workspace),
+            "run_id": workspace.name,
+            "is_existing_project": is_existing_project,
+            "loaded_files": list(state.files.keys()),
+            "agents": [
+                {
+                    "id": a.id,
+                    "name": a.name,
+                    "icon": a.icon,
+                    "role_type": a.role_type,
+                    "model": a.model,
+                    "run_once": a.run_once,
+                }
+                for a in active_agents
+            ],
+        },
+    )
+
+    tests_executed = False
+    recent_notes: List[str] = []
+
+    for r in range(1, effective_rounds + 1):
+        state.round_num = r
+        round_approved = True
+
+        for agent in active_agents:
+            if r > 1 and agent.run_once:
+                continue
+
+            title = f"{agent.icon} {agent.name}".strip()
+            emit(
+                "agent_thinking",
+                {
+                    "role": agent.role_type,
+                    "agent_id": agent.id,
+                    "name": agent.name,
+                    "icon": agent.icon,
+                    "round": r,
+                    "model": agent.model,
+                },
+            )
+
+            existing_context = ""
+            if state.files:
+                existing_context = f"\nCurrent Project Files ({len(state.files)} files):\n{json.dumps(state.files, ensure_ascii=False)}\n"
+
+            notes_context = ""
+            if recent_notes:
+                notes_context = "\nRecent Team Notes:\n" + "\n".join(recent_notes[-6:]) + "\n"
+
+            # ── PLANNER / ARCHITECT ──────────────────────────────────────────
+            if agent.role_type == "planner":
+                sys_prompt = (
+                    f"{agent.system_prompt}\n"
+                    'Reply ONLY with JSON: {"plan_fa": "short Persian architecture plan", '
+                    '"files": ["file1.py", "test_solution.py"], "criteria": ["criterion 1", "criterion 2"]}'
+                )
+                user_prompt = f"Goal: {goal}{existing_context}{notes_context}"
+                if r > 1 and state.last_critique:
+                    user_prompt += f"\nPrevious Critique: {state.last_critique}\n"
+
+                arch = call_llm_json(
+                    base_url=base_url,
+                    model=agent.model,
+                    api_key=api_key,
+                    provider=provider,
+                    system_prompt=sys_prompt,
+                    user_prompt=user_prompt,
+                )
+                state.plan = str(arch.get("plan_fa") or arch.get("plan") or "طراحی ماژولار + تست واحد")
+                state.acceptance_criteria = list(arch.get("criteria") or state.acceptance_criteria or ["همه تست‌های pytest پاس شوند"])
+                recent_notes.append(f"[{agent.name}] {state.plan}")
+                msg = AgentMessage(
+                    r,
+                    agent.role_type,
+                    title,
+                    state.plan,
+                    {"agent_id": agent.id, "files": arch.get("files", []), "criteria": state.acceptance_criteria},
+                )
+                state.history.append(msg)
+                emit(
+                    "agent_message",
+                    {
+                        "round": r,
+                        "role": agent.role_type,
+                        "agent_id": agent.id,
+                        "title": title,
+                        "content": msg.content,
+                        "meta": msg.meta,
+                    },
+                )
+
+            # ── CODER / BUILDER ──────────────────────────────────────────────
+            elif agent.role_type == "coder":
+                sys_prompt = (
+                    f"{agent.system_prompt}\n"
+                    'Reply ONLY with JSON: {"summary_fa": "short Persian summary of what you wrote/changed", '
+                    '"files": {"path/to/file.py": "full updated file content"}}'
+                )
+                coder_prompt = (
+                    f"Goal: {goal}\n"
+                    f"Architect Plan: {state.plan or 'N/A'}\n"
+                    f"Acceptance Criteria: {json.dumps(state.acceptance_criteria, ensure_ascii=False)}\n"
+                    f"{existing_context}{notes_context}"
+                )
+                if r > 1 or state.last_critique:
+                    coder_prompt += (
+                        f"\nPrevious Test Output: {state.last_test_output}\n"
+                        f"Critique to Fix: {state.last_critique}\n"
+                        "Fix every bug, edge-case, or issue reported and make sure pytest passes 100%."
+                    )
+
+                coder = call_llm_json(
+                    base_url=base_url,
+                    model=agent.model,
+                    api_key=api_key,
+                    provider=provider,
+                    system_prompt=sys_prompt,
+                    user_prompt=coder_prompt,
+                )
+                written = _apply_agent_files(state, workspace, coder.get("files"), is_existing_project)
+                html_files = [k for k in state.files.keys() if k.endswith(".html")]
+                summary = str(coder.get("summary_fa") or coder.get("summary") or "کد و تغییرات اعمال شد.")
+                recent_notes.append(f"[{agent.name}] {summary}")
+
+                msg = AgentMessage(
+                    r,
+                    agent.role_type,
+                    title,
+                    summary,
+                    {"agent_id": agent.id, "file_names": list(state.files.keys()), "written": written, "html_files": html_files},
+                )
+                state.history.append(msg)
+                emit(
+                    "agent_message",
+                    {
+                        "round": r,
+                        "role": agent.role_type,
+                        "agent_id": agent.id,
+                        "title": title,
+                        "content": msg.content,
+                        "meta": msg.meta,
+                        "files": state.files,
+                        "diffs": state.last_diffs,
+                        "html_files": html_files,
+                        "run_id": workspace.name,
+                    },
+                )
+
+                passed, test_out = run_workspace_tests(workspace)
+                tests_executed = True
+                state.last_test_passed = passed
+                state.last_test_output = test_out
+                emit("test_result", {"round": r, "passed": passed, "output": test_out})
+
+            # ── TESTER / QA ──────────────────────────────────────────────────
+            elif agent.role_type == "tester":
+                if not tests_executed and state.files:
+                    passed, test_out = run_workspace_tests(workspace)
+                    tests_executed = True
+                    state.last_test_passed = passed
+                    state.last_test_output = test_out
+                    emit("test_result", {"round": r, "passed": passed, "output": test_out})
+
+                sys_prompt = (
+                    f"{agent.system_prompt}\n"
+                    'Reply ONLY with JSON: {"approved": true/false, "critique_fa": "short Persian review or exact bug to fix"}'
+                )
+                tester = call_llm_json(
+                    base_url=base_url,
+                    model=agent.model,
+                    api_key=api_key,
+                    provider=provider,
+                    system_prompt=sys_prompt,
+                    user_prompt=(
+                        f"Goal: {goal}\n"
+                        f"Criteria: {json.dumps(state.acceptance_criteria, ensure_ascii=False)}\n"
+                        f"Real pytest passed: {state.last_test_passed}\n"
+                        f"Real pytest output:\n{state.last_test_output}\n"
+                        f"{existing_context}{notes_context}"
+                    ),
+                )
+                tester_ok = bool(tester.get("approved")) and (state.last_test_passed if tests_executed else True)
+                critique = str(tester.get("critique_fa") or tester.get("critique") or ("تایید شد." if tester_ok else "نیاز به اصلاح دارد."))
+                state.last_critique = critique
+                recent_notes.append(f"[{agent.name}] {critique}")
+
+                msg = AgentMessage(
+                    r,
+                    agent.role_type,
+                    title,
+                    critique,
+                    {"agent_id": agent.id, "approved": tester_ok, "tests_passed": state.last_test_passed},
+                )
+                state.history.append(msg)
+                emit(
+                    "agent_message",
+                    {
+                        "round": r,
+                        "role": agent.role_type,
+                        "agent_id": agent.id,
+                        "title": title,
+                        "content": msg.content,
+                        "meta": msg.meta,
+                    },
+                )
+
+                if not tester_ok:
+                    round_approved = False
+                    if enable_loop:
+                        break
+
+            # ── SECURITY AUDITOR ─────────────────────────────────────────────
+            elif agent.role_type == "security":
+                sys_prompt = (
+                    f"{agent.system_prompt}\n"
+                    'Reply ONLY with JSON: {"secure": true/false, "audit_fa": "short Persian security verdict or exact flaw to patch"}'
+                )
+                sec = call_llm_json(
+                    base_url=base_url,
+                    model=agent.model,
+                    api_key=api_key,
+                    provider=provider,
+                    system_prompt=sys_prompt,
+                    user_prompt=f"Goal: {goal}{existing_context}{notes_context}",
+                )
+                is_secure = bool(sec.get("secure", sec.get("approved", True)))
+                state.secure = is_secure
+                audit_msg = str(sec.get("audit_fa") or sec.get("critique_fa") or ("امنیت کد تایید شد." if is_secure else "حفره امنیتی پیدا شد."))
+                recent_notes.append(f"[{agent.name}] {audit_msg}")
+
+                msg = AgentMessage(
+                    r,
+                    agent.role_type,
+                    title,
+                    audit_msg,
+                    {"agent_id": agent.id, "approved": is_secure, "secure": is_secure},
+                )
+                state.history.append(msg)
+                emit(
+                    "agent_message",
+                    {
+                        "round": r,
+                        "role": agent.role_type,
+                        "agent_id": agent.id,
+                        "title": title,
+                        "content": msg.content,
+                        "meta": msg.meta,
+                    },
+                )
+
+                if not is_secure:
+                    state.last_critique = f"[Security Audit Failed] {audit_msg}"
+                    round_approved = False
+                    if enable_loop:
+                        break
+
+            # ── REVIEWER (CUSTOM GATEKEEPER) ─────────────────────────────────
+            elif agent.role_type == "reviewer":
+                sys_prompt = (
+                    f"{agent.system_prompt}\n"
+                    'Reply ONLY with JSON: {"approved": true/false, "feedback_fa": "short Persian review or requested change"}'
+                )
+                rev = call_llm_json(
+                    base_url=base_url,
+                    model=agent.model,
+                    api_key=api_key,
+                    provider=provider,
+                    system_prompt=sys_prompt,
+                    user_prompt=(
+                        f"Goal: {goal}\n"
+                        f"Architect Plan: {state.plan or 'N/A'}\n"
+                        f"Real pytest passed: {state.last_test_passed}\n"
+                        f"{existing_context}{notes_context}"
+                    ),
+                )
+                rev_ok = bool(rev.get("approved", True))
+                feedback = str(rev.get("feedback_fa") or rev.get("critique_fa") or rev.get("summary_fa") or ("تایید شد." if rev_ok else "نیاز به بازبینی دارد."))
+                recent_notes.append(f"[{agent.name}] {feedback}")
+
+                msg = AgentMessage(
+                    r,
+                    agent.role_type,
+                    title,
+                    feedback,
+                    {"agent_id": agent.id, "approved": rev_ok},
+                )
+                state.history.append(msg)
+                emit(
+                    "agent_message",
+                    {
+                        "round": r,
+                        "role": agent.role_type,
+                        "agent_id": agent.id,
+                        "title": title,
+                        "content": msg.content,
+                        "meta": msg.meta,
+                    },
+                )
+
+                if not rev_ok:
+                    state.last_critique = f"[{agent.name}] {feedback}"
+                    round_approved = False
+                    if enable_loop:
+                        break
+
+            # ── CUSTOM FLEXIBLE AGENT ────────────────────────────────────────
+            else:
+                sys_prompt = (
+                    f"{agent.system_prompt}\n"
+                    'Reply ONLY with JSON: {"summary_fa": "short Persian response or report", '
+                    '"files": {"optional/file.py": "optional updated content"}, "approved": true}'
+                )
+                res = call_llm_json(
+                    base_url=base_url,
+                    model=agent.model,
+                    api_key=api_key,
+                    provider=provider,
+                    system_prompt=sys_prompt,
+                    user_prompt=(
+                        f"Goal: {goal}\n"
+                        f"Architect Plan: {state.plan or 'N/A'}\n"
+                        f"{existing_context}{notes_context}"
+                    ),
+                )
+                written = _apply_agent_files(state, workspace, res.get("files"), is_existing_project)
+                summary = str(res.get("summary_fa") or res.get("feedback_fa") or res.get("plan_fa") or "وظیفه انجام شد.")
+                custom_ok = bool(res.get("approved", True))
+                recent_notes.append(f"[{agent.name}] {summary}")
+
+                meta: Dict[str, Any] = {"agent_id": agent.id, "approved": custom_ok}
+                if written:
+                    meta["file_names"] = list(state.files.keys())
+                    meta["written"] = written
+
+                msg = AgentMessage(r, agent.role_type, title, summary, meta)
+                state.history.append(msg)
+                emit(
+                    "agent_message",
+                    {
+                        "round": r,
+                        "role": agent.role_type,
+                        "agent_id": agent.id,
+                        "title": title,
+                        "content": msg.content,
+                        "meta": msg.meta,
+                        "files": state.files if written else None,
+                        "diffs": state.last_diffs if written else None,
+                        "run_id": workspace.name,
+                    },
+                )
+
+                if written:
+                    passed, test_out = run_workspace_tests(workspace)
+                    tests_executed = True
+                    state.last_test_passed = passed
+                    state.last_test_output = test_out
+                    emit("test_result", {"round": r, "passed": passed, "output": test_out})
+
+                if not custom_ok:
+                    state.last_critique = f"[{agent.name}] {summary}"
+                    round_approved = False
+                    if enable_loop:
+                        break
+
+        if round_approved:
+            state.approved = True
+            break
+        state.approved = False
+
+    _write_auto_readme(state)
+    html_files = [k for k in state.files.keys() if k.endswith(".html")]
+    emit(
+        "complete",
+        {
+            "approved": state.approved,
+            "secure": state.secure,
+            "rounds": state.round_num,
+            "enable_loop": enable_loop,
+            "tests_passed": state.last_test_passed,
+            "workspace": str(workspace),
+            "run_id": workspace.name,
+            "is_existing_project": is_existing_project,
+            "files": state.files,
+            "diffs": state.last_diffs,
+            "html_files": html_files,
+        },
+    )
+    return state

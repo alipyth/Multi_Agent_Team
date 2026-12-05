@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cursor Multi-Agent Studio | استودیو تیم چندایجنتی هوش مصنوعی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("cursor_studio_theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-app: #141416;
+      --bg-titlebar: #18181b;
+      --bg-sidebar: #18181b;
+      --bg-editor: #1e1e22;
+      --bg-panel: #1a1a1f;
+      --bg-elevated: #24242b;
+      --bg-hover: #2c2c35;
+      --bg-input: #111114;
+      --bg-terminal: #101013;
+      --border: #2c2c34;
+      --border-strong: #3e3e4a;
+      --text-primary: #ececf1;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --purple: #8b5cf6;
+      --cyan: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --gutter-bg: #18181c;
+      --gutter-text: #5a5a68;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f3f4f6;
+      --bg-titlebar: #ffffff;
+      --bg-sidebar: #f8f9fb;
+      --bg-editor: #ffffff;
+      --bg-panel: #f8f9fb;
+      --bg-elevated: #eef0f4;
+      --bg-hover: #e5e7eb;
+      --bg-input: #ffffff;
+      --bg-terminal: #f4f5f7;
+      --border: #e2e4e9;
+      --border-strong: #cbd5e1;
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --purple: #7c3aed;
+      --cyan: #0284c7;
+      --green: #059669;
+      --amber: #d97706;
+      --red: #dc2626;
+      --gutter-bg: #f8f9fb;
+      --gutter-text: #94a3b8;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: "Vazirmatn", system-ui, -apple-system, Tahoma, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Cursor-style Titlebar */
+    .titlebar {
+      height: 46px;
+      min-height: 46px;
+      background: var(--bg-titlebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      z-index: 30;
+    }
+    .titlebar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .brand-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: -0.01em;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    input, select, textarea, button {
+      font-family: "Vazirmatn", system-ui, Tahoma, sans-serif;
+      color: var(--text-primary);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    button {
+      cursor: pointer;
+      background: var(--bg-elevated);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      border: none;
+      color: #fff;
+      padding: 6px 14px;
+    }
+    button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+    button.run-btn {
+      background: var(--green);
+      border: none;
+      color: #fff;
+      padding: 5px 11px;
+    }
+    button.run-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    button.icon-btn { padding: 5px 8px; }
+    a.nav-link {
+      text-decoration: none;
+      color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    a.nav-link:hover { color: var(--text-primary); border-color: var(--border-strong); }
+
+    /* Secondary Connection & Project Strip */
+    .subbar {
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .subbar .field {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .subbar label { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
+    .ltr-input { direction: ltr; text-align: left; font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.75rem; }
+    .project-input { width: 250px; }
+    .url-input { width: 195px; }
+    .key-input { width: 140px; }
+    .folder-status { font-size: 0.74rem; color: var(--text-secondary); }
+
+    /* 3-Pane Cursor IDE Workbench */
+    .workbench {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 235px 1fr 390px;
+      background: var(--bg-app);
+    }
+
+    /* Pane 1: File Explorer */
+    .explorer-pane {
+      background: var(--bg-sidebar);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .pane-header {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.02em;
+    }
+    .badge-count {
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+    }
+    .explorer-search { padding: 8px; border-bottom: 1px solid var(--border); }
+    .explorer-search input { width: 100%; }
+    .file-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.76rem;
+      direction: ltr;
+      text-align: left;
+    }
+    .file-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+    .file-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .file-name-wrap { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-quick-run {
+      opacity: 0;
+      padding: 2px 5px;
+      font-size: 0.68rem;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+    }
+    .file-item:hover .file-quick-run { opacity: 1; }
+    .empty-state {
+      padding: 20px 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      line-height: 1.7;
+    }
+
+    /* Pane 2: Center Editor + Bottom Terminal */
+    .center-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bg-editor);
+    }
+    .editor-tabs {
+      height: 36px;
+      min-height: 36px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 8px;
+    }
+    .tabs-left { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      border-radius: 5px;
+    }
+    .tab-btn.active {
+      background: var(--bg-editor);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+    .active-file-label {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      direction: ltr;
+      padding: 0 6px;
+    }
+    .editor-actions { display: flex; align-items: center; gap: 6px; }
+
+    .editor-body {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-editor-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      direction: ltr;
+      overflow: hidden;
+      background: var(--bg-editor);
+    }
+    .line-numbers {
+      width: 46px;
+      min-width: 46px;
+      background: var(--gutter-bg);
+      color: var(--gutter-text);
+      border-right: 1px solid var(--border);
+      padding: 12px 8px 12px 4px;
+      text-align: right;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      user-select: none;
+      overflow: hidden;
+    }
+    #codeEditor {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      resize: none;
+      padding: 12px 14px;
+      background: var(--bg-editor);
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+      tab-size: 4;
+      direction: ltr;
+      text-align: left;
+      white-space: pre;
+      overflow: auto;
+    }
+    #previewWrap {
+      flex: 1;
+      display: none;
+      background: #ffffff;
+    }
+    #previewFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* Integrated Terminal Panel */
+    .terminal-pane {
+      height: 215px;
+      min-height: 36px;
+      background: var(--bg-terminal);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: height 0.15s ease;
+    }
+    .terminal-pane.collapsed { height: 36px; }
+    .terminal-header {
+      height: 36px;
+      min-height: 36px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .term-tabs { display: flex; align-items: center; gap: 6px; }
+    .term-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+    }
+    .term-tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
+    .term-meta { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; }
+    .exit-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.7rem;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+    .exit-badge.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .exit-badge.err { background: rgba(239, 68, 68, 0.16); color: var(--red); }
+    .terminal-output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-primary);
+    }
+    .term-cmd { color: var(--cyan); font-weight: 600; }
+    .term-err { color: var(--red); }
+    .term-ok { color: var(--green); }
+    .term-muted { color: var(--text-muted); }
+    .terminal-input-bar {
+      border-top: 1px solid var(--border);
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+    }
+    .terminal-input-bar input { flex: 1; }
+
+    /* Pane 3: Cursor AI Chat & Agents */
+    .chat-pane {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .agents-strip {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg-sidebar);
+      max-height: 245px;
+      overflow-y: auto;
+    }
+    .agent-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .agent-pill.active-planner,
+    .agent-pill.active-architect { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
+    .agent-pill.active-coder { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple); }
+    .agent-pill.active-tester { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .agent-pill.active-security { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+    .agent-pill.active-reviewer { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+    .agent-pill.active-custom { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .agent-pill.disabled-card { opacity: 0.48; }
+    .agent-pill-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .agent-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .agent-order-badge {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.66rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .agent-name-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .agent-role-tag {
+      font-size: 0.64rem;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .agent-state { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+    .agent-pill-bottom {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .agent-pill-bottom select {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.7rem;
+      padding: 3px 5px;
+      direction: ltr;
+      text-align: left;
+    }
+    .agent-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .mini-btn {
+      padding: 2px 5px;
+      font-size: 0.68rem;
+      border-radius: 4px;
+      min-width: 22px;
+      height: 22px;
+    }
+    .mini-btn.danger:hover:not(:disabled) {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Modal for Adding / Editing Agent & Role */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-row label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .emoji-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .emoji-chip {
+      padding: 2px 6px;
+      font-size: 0.85rem;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .emoji-chip:hover { border-color: var(--accent); }
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg-sidebar);
+    }
+    .loop-control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .loop-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rounds-input {
+      width: 58px;
+      text-align: center;
+      direction: ltr;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      padding: 4px 6px;
+    }
+    .rounds-input:disabled { opacity: 0.45; cursor: not-allowed; }
+    .loop-status-pill {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg-card.role-planner,
+    .msg-card.role-architect { border-right: 3px solid var(--cyan); }
+    .msg-card.role-coder { border-right: 3px solid var(--purple); }
+    .msg-card.role-tester { border-right: 3px solid var(--green); }
+    .msg-card.role-security { border-right: 3px solid var(--red); }
+    .msg-card.role-reviewer { border-right: 3px solid var(--amber); }
+    .msg-card.role-custom { border-right: 3px solid var(--accent); }
+    .msg-card.role-system { border-right: 3px solid var(--amber); }
+    .msg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .msg-body {
+      font-size: 0.8rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-primary);
+    }
+    .msg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .file-chip {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid transparent;
+      cursor: pointer;
+      direction: ltr;
+    }
+    .file-chip:hover { border-color: var(--accent); }
+
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 10px;
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer textarea {
+      width: 100%;
+      min-height: 70px;
+      max-height: 150px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .composer-opts { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--text-secondary); }
+
+    /* Bottom Status Bar */
+    .statusbar {
+      height: 24px;
+      min-height: 24px;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+    }
+    .statusbar-group { display: flex; align-items: center; gap: 14px; }
+
+    @media (max-width: 1080px) {
+      html, body { overflow: auto; }
+      .app-shell { height: auto; min-height: 100vh; }
+      .workbench { grid-template-columns: 1fr; }
+      .explorer-pane, .chat-pane { max-height: 360px; border: none; border-bottom: 1px solid var(--border); }
+      .center-pane { min-height: 520px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Cursor Titlebar -->
+    <header class="titlebar">
+      <div class="titlebar-group">
+        <div class="brand">
+          <div class="brand-logo">C</div>
+          <span class="brand-title">Cursor Multi-Agent Studio</span>
+        </div>
+        <span class="conn-pill" id="connBadge">
+          <span class="dot" id="connDot"></span>
+          <span id="connText">در حال بررسی اتصال...</span>
+        </span>
+      </div>
+
+      <div class="titlebar-group">
+        <button class="run-btn" id="topRunBtn" title="اجرای فایل فعال (Ctrl+Enter)">▶ اجرا</button>
+        <button id="zipBtn" disabled title="دانلود کل پروژه به صورت ZIP">📦 ZIP</button>
+        <button class="icon-btn" id="themeToggleBtn" title="تغییر تم روشن / تاریک">☀️ تم روشن</button>
+      </div>
+    </header>
+
+    <!-- Provider & Existing Project Bar -->
+    <div class="subbar">
+      <div class="field">
+        <label for="providerSelect">ارائه‌دهنده:</label>
+        <select id="providerSelect">
+          <option value="cli2api">CLI_to_API (رایگان)</option>
+          <option value="ollama">Ollama (محلی)</option>
+          <option value="llamacpp">llama.cpp (محلی)</option>
+          <option value="openai">OpenAI / سازگار</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="providerUrl">آدرس:</label>
+        <input id="providerUrl" class="ltr-input url-input" value="http://127.0.0.1:8787" />
+      </div>
+      <div class="field" id="apiKeyWrap" style="display:none;">
+        <label for="apiKeyInput">API Key:</label>
+        <input id="apiKeyInput" type="password" class="ltr-input key-input" placeholder="sk-..." />
+      </div>
+      <button id="checkConnBtn">🔄 تست اتصال</button>
+
+      <div class="field" style="margin-right:auto;">
+        <label for="projectDirInput">📁 پوشه پروژه:</label>
+        <input id="projectDirInput" class="ltr-input project-input" placeholder="C:\path\to\project (اختیاری)" />
+        <button id="inspectBtn">بارگذاری</button>
+        <span class="folder-status" id="folderStatus"></span>
+      </div>
+    </div>
+
+    <!-- Main 3-Pane IDE Workbench -->
+    <main class="workbench">
+      <!-- Left/Start Pane: File Explorer -->
+      <aside class="explorer-pane" aria-label="File Explorer">
+        <div class="pane-header">
+          <span>فایل‌های پروژه</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="badge-count" id="fileCountBadge">0</span>
+            <button class="icon-btn" id="newScratchBtn" title="ایجاد فایل پایتون جدید" style="padding:2px 6px;">+</button>
+            <button class="icon-btn" id="refreshFilesBtn" title="بروزرسانی لیست" style="padding:2px 6px;">↻</button>
+          </div>
+        </div>
+        <div class="explorer-search">
+          <input id="fileSearchInput" placeholder="جستجو در فایل‌ها..." />
+        </div>
+        <div class="file-tree" id="fileTree">
+          <div class="empty-state">هنوز فایلی بارگذاری نشده است.<br/>پروژه‌ای را باز کنید، فایل جدید بسازید یا تیم ایجنت‌ها را اجرا کنید.</div>
+        </div>
+      </aside>
+
+      <!-- Center Pane: Code Editor / Preview + Bottom Terminal -->
+      <section class="center-pane" aria-label="Editor and Terminal">
+        <div class="editor-tabs">
+          <div class="tabs-left">
+            <button class="tab-btn active" id="tabCodeBtn">کد (Editor)</button>
+            <button class="tab-btn" id="tabPreviewBtn">پیش‌نمایش (Preview)</button>
+            <span class="active-file-label" id="activeFileLabel">scratch.py</span>
+          </div>
+          <div class="editor-actions">
+            <button id="saveFileBtn" title="ذخیره فایل (Ctrl+S)">💾 ذخیره</button>
+            <button class="run-btn" id="runCodeBtn" title="اجرای کد (Ctrl+Enter)">▶ Run</button>
+            <button id="runPytestBtn" title="اجرای pytest روی فایل فعال">🧪 Pytest</button>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <div class="code-editor-wrap" id="codeView">
+            <div class="line-numbers" id="lineNumbers">1</div>
+            <textarea id="codeEditor" spellcheck="false" placeholder="# کد خود را اینجا بنویسید یا فایلی را از سایدبار انتخاب کنید...
+print('Hello from Cursor Multi-Agent Studio!')"># فایل نمونه برای اجرای سریع کد
+print("Hello from Cursor Multi-Agent Studio!")
+</textarea>
+          </div>
+          <div id="previewWrap">
+            <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+          </div>
+        </div>
+
+        <!-- Integrated Bottom Terminal -->
+        <section class="terminal-pane" id="terminalPane" aria-label="Terminal Output">
+          <div class="terminal-header">
+            <div class="term-tabs">
+              <button class="term-tab active" data-term-tab="output">ترمینال / خروجی</button>
+              <button class="term-tab" data-term-tab="pytest">تست‌ها (Pytest)</button>
+              <button class="term-tab" data-term-tab="security">امنیت</button>
+            </div>
+            <div class="term-meta">
+              <span class="exit-badge" id="termExitBadge">آماده</span>
+              <select id="timeoutSelect" title="حداکثر زمان اجرا">
+                <option value="10">10s</option>
+                <option value="15" selected>15s</option>
+                <option value="30">30s</option>
+                <option value="60">60s</option>
+              </select>
+              <button id="clearTermBtn" style="padding:3px 7px;">پاک کردن</button>
+              <button id="toggleTermBtn" style="padding:3px 7px;">▾</button>
+            </div>
+          </div>
+          <div class="terminal-output" id="terminalOutput"><span class="term-muted">$ آماده برای اجرای کد... دکمه ▶ Run را بزنید یا Ctrl+Enter را فشار دهید.</span></div>
+          <div class="terminal-input-bar">
+            <input id="quickCodeInput" class="ltr-input" placeholder="اجرای سریع پایتون، مثلاً: print(2 + 2)" />
+            <button id="quickRunBtn">▶ اجرا</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- Right/End Pane: Cursor AI Chat & Dynamic Multi-Agent Pipeline -->
+      <aside class="chat-pane" aria-label="AI Agents Chat">
+        <div class="pane-header">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span>💬 تیم ایجنت‌ها</span>
+            <span class="badge-count" id="agentCountBadge">4</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button class="mini-btn" id="addAgentBtn" title="افزودن ایجنت یا نقش جدید">+ ایجنت جدید</button>
+            <button class="mini-btn" id="resetAgentsBtn" title="بازنشانی ایجنت‌های پیش‌فرض">↺</button>
+          </div>
+        </div>
+
+        <div class="agents-strip" id="agentsList"></div>
+
+        <div class="chat-feed" id="chatFeed">
+          <div class="msg-card role-system">
+            <div class="msg-head"><span>✨ خوش آمدید</span></div>
+            <div class="msg-body">تیم ایجنت‌های خود را بالا بسازید، ترتیب و نقش هر ایجنت را تنظیم کنید، سپس هدف پروژه را پایین بنویسید تا به صورت خودکار کدنویسی، تست و بررسی انجام شود.</div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <textarea id="goalInput" placeholder="چه چیزی بسازیم یا تغییر دهیم؟ مثلاً: ساخت ماشین حساب وب با تست pytest..."></textarea>
+          <div class="composer-footer">
+            <div class="composer-opts loop-control-group">
+              <label class="loop-toggle-label" title="فعال یا غیرفعال کردن حلقه تکرار و اصلاح خودکار">
+                <input type="checkbox" id="enableLoopChk" checked />
+                <span>🔁 لوپ</span>
+              </label>
+              <label for="maxRoundsInput">دور:</label>
+              <input type="number" id="maxRoundsInput" class="rounds-input" min="1" max="50" value="4" title="حداکثر تعداد دور (۱ تا ۵۰)" />
+              <span class="loop-status-pill" id="loopStatusPill">تا 4 دور</span>
+            </div>
+            <button class="primary" id="startTeamBtn">🚀 اجرای تیم ایجنت‌ها</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar">
+      <div class="statusbar-group">
+        <span id="statusWorkspace">فضای کاری: Scratch</span>
+        <span id="statusRunId"></span>
+      </div>
+      <div class="statusbar-group">
+        <span id="statusCursor">خط 1</span>
+        <span id="statusTheme">تم: تاریک</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Add / Edit Agent & Role Modal -->
+  <div class="modal-backdrop" id="agentModal" role="dialog" aria-modal="true" aria-labelledby="agentModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="agentModalTitle">افزودن ایجنت / نقش جدید</span>
+        <button class="mini-btn" id="closeAgentModalBtn" title="بستن">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="agentPresetSelect">قالب نقش آماده (اختیاری - پرکردن سریع):</label>
+          <select id="agentPresetSelect"></select>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="agentNameInput">نام ایجنت / نقش:</label>
+            <input id="agentNameInput" placeholder="مثلاً: طراح UI/UX یا بازبین کد" />
+          </div>
+          <div class="form-row">
+            <label for="agentIconInput">آیکون:</label>
+            <input id="agentIconInput" value="🤖" />
+            <div class="emoji-picker" id="emojiPicker">
+              <span class="emoji-chip" data-emoji="🏗️">🏗️</span>
+              <span class="emoji-chip" data-emoji="💻">💻</span>
+              <span class="emoji-chip" data-emoji="🧪">🧪</span>
+              <span class="emoji-chip" data-emoji="🛡️">🛡️</span>
+              <span class="emoji-chip" data-emoji="🎨">🎨</span>
+              <span class="emoji-chip" data-emoji="⚡">⚡</span>
+              <span class="emoji-chip" data-emoji="🔍">🔍</span>
+              <span class="emoji-chip" data-emoji="📝">📝</span>
+              <span class="emoji-chip" data-emoji="🤖">🤖</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="agentRoleTypeSelect">نوع رفتار در پایپ‌لاین:</label>
+            <select id="agentRoleTypeSelect">
+              <option value="planner">برنامه‌ریز / معمار (Planner)</option>
+              <option value="coder">برنامه‌نویس / تولید کد (Coder)</option>
+              <option value="tester">تستر و اجرای Pytest (Tester)</option>
+              <option value="security">ممیز امنیت (Security)</option>
+              <option value="reviewer">بازبین و تاییدکننده (Reviewer)</option>
+              <option value="custom" selected>نقش سفارشی آزاد (Custom)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="agentModelSelect">مدل هوش مصنوعی:</label>
+            <select id="agentModelSelect" class="ltr-input"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="agentPromptInput">دستورالعمل نقش (System Prompt):</label>
+          <textarea id="agentPromptInput" rows="4" placeholder="وظیفه دقیق این ایجنت را بنویسید..."></textarea>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:0.76rem;">
+          <label class="loop-toggle-label">
+            <input type="checkbox" id="agentEnabledChk" checked />
+            <span>فعال در پایپ‌لاین</span>
+          </label>
+          <label class="loop-toggle-label">
+            <input type="checkbox" id="agentRunOnceChk" />
+            <span>فقط اجرا در دور اول (Run Once)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelAgentModalBtn">انصراف</button>
+        <button class="primary" id="saveAgentModalBtn">💾 ذخیره ایجنت</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const THEME_KEY = "cursor_studio_theme";
+    const AGENTS_KEY = "cursor_studio_agents_v1";
+    const LOOP_KEY = "cursor_studio_loop_v1";
+    const MAX_ROUNDS_LIMIT = 50;
+    const DEFAULT_MODELS = [
+      "agy/gemini-4-neon-low",
+      "agy/gemini-4-neon-medium",
+      "agy/claude-sonnet-4-5",
+      "agy/gpt-5"
+    ];
+
+    const ROLE_TYPE_LABELS = {
+      planner: "برنامه‌ریز",
+      coder: "کدنویس",
+      tester: "تستر",
+      security: "امنیت",
+      reviewer: "بازبین",
+      custom: "سفارشی"
+    };
+
+    const BUILTIN_ROLE_PRESETS = [
+      {
+        preset_id: "architect",
+        name: "معمار (Architect)",
+        icon: "🏗️",
+        role_type: "planner",
+        run_once: true,
+        system_prompt: "You are the Software Architect in a multi-agent engineering team. Design a clean minimal solution and clear acceptance criteria."
+      },
+      {
+        preset_id: "coder",
+        name: "برنامه‌نویس (Coder)",
+        icon: "💻",
+        role_type: "coder",
+        run_once: false,
+        system_prompt: "You are the Senior Coder in a multi-agent engineering team. Write clean, production-quality code and pytest tests."
+      },
+      {
+        preset_id: "tester",
+        name: "تستر و منتقد (Tester)",
+        icon: "🧪",
+        role_type: "tester",
+        run_once: false,
+        system_prompt: "You are the strict QA Tester & Code Reviewer. Inspect files and real pytest output and approve only if tests pass cleanly."
+      },
+      {
+        preset_id: "security",
+        name: "ممیز امنیت (Security)",
+        icon: "🛡️",
+        role_type: "security",
+        run_once: false,
+        system_prompt: "You are the Security Auditor (Red Team). Inspect code for real security flaws and approve if secure."
+      },
+      {
+        preset_id: "ui_designer",
+        name: "طراح UI/UX",
+        icon: "🎨",
+        role_type: "coder",
+        run_once: false,
+        system_prompt: "You are a Senior UI/UX Designer & Frontend Engineer. Polish layout, typography, spacing, responsiveness, and visual clarity."
+      },
+      {
+        preset_id: "optimizer",
+        name: "بهینه‌ساز کد (Optimizer)",
+        icon: "⚡",
+        role_type: "coder",
+        run_once: false,
+        system_prompt: "You are a Performance & Refactoring Specialist. Optimize algorithms and clarity while keeping all tests passing."
+      },
+      {
+        preset_id: "reviewer",
+        name: "بازبین کد (Reviewer)",
+        icon: "🔍",
+        role_type: "reviewer",
+        run_once: false,
+        system_prompt: "You are a Senior Code Reviewer. Check readability, edge cases, and adherence to the goal."
+      },
+      {
+        preset_id: "docs_writer",
+        name: "مستندساز (Docs Writer)",
+        icon: "📝",
+        role_type: "custom",
+        run_once: false,
+        system_prompt: "You are a Technical Writer. Improve docstrings, comments, and documentation clearly and concisely."
+      },
+      {
+        preset_id: "custom",
+        name: "ایجنت سفارشی",
+        icon: "🤖",
+        role_type: "custom",
+        run_once: false,
+        system_prompt: "You are a specialized AI agent collaborating in a multi-agent software team."
+      }
+    ];
+
+    function createDefaultAgents(defaultModel = DEFAULT_MODELS[0]) {
+      return [
+        { id: "architect", name: "معمار", icon: "🏗️", role_type: "planner", model: defaultModel, system_prompt: BUILTIN_ROLE_PRESETS[0].system_prompt, enabled: true, run_once: true },
+        { id: "coder", name: "برنامه‌نویس", icon: "💻", role_type: "coder", model: defaultModel, system_prompt: BUILTIN_ROLE_PRESETS[1].system_prompt, enabled: true, run_once: false },
+        { id: "tester", name: "تستر", icon: "🧪", role_type: "tester", model: defaultModel, system_prompt: BUILTIN_ROLE_PRESETS[2].system_prompt, enabled: true, run_once: false },
+        { id: "security", name: "ممیز امنیت", icon: "🛡️", role_type: "security", model: defaultModel, system_prompt: BUILTIN_ROLE_PRESETS[3].system_prompt, enabled: true, run_once: false }
+      ];
+    }
+
+    const state = {
+      runId: "",
+      projectDir: "",
+      files: [],
+      activeFile: "scratch.py",
+      dirty: false,
+      runningTeam: false,
+      termTab: "output",
+      termLogs: { output: "", pytest: "", security: "" },
+      availableModels: [...DEFAULT_MODELS],
+      rolePresets: [...BUILTIN_ROLE_PRESETS],
+      agents: createDefaultAgents(DEFAULT_MODELS[0]),
+      editingAgentId: null,
+      activeAgentId: null,
+      activeAgentStatus: ""
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------------- Theme Management (Light / Dark + localStorage) ---------------- */
+    function applyTheme(theme) {
+      const normalized = theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", normalized);
+      try { localStorage.setItem(THEME_KEY, normalized); } catch (e) {}
+      $("themeToggleBtn").textContent = normalized === "light" ? "🌙 تم تاریک" : "☀️ تم روشن";
+      $("statusTheme").textContent = normalized === "light" ? "تم: روشن" : "تم: تاریک";
+    }
+
+    function initTheme() {
+      let saved = "dark";
+      try { saved = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
+      applyTheme(saved);
+    }
+
+    $("themeToggleBtn").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    /* ---------------- Editor Line Numbers & Helpers ---------------- */
+    function updateLineNumbers() {
+      const lines = $("codeEditor").value.split("\n").length;
+      let html = "";
+      for (let i = 1; i <= lines; i++) html += i + "\n";
+      $("lineNumbers").textContent = html;
+      $("statusCursor").textContent = `تعداد خطوط: ${lines}`;
+    }
+
+    $("codeEditor").addEventListener("input", () => {
+      state.dirty = true;
+      updateActiveFileLabel();
+      updateLineNumbers();
+    });
+
+    $("codeEditor").addEventListener("scroll", () => {
+      $("lineNumbers").scrollTop = $("codeEditor").scrollTop;
+    });
+
+    $("codeEditor").addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const el = e.target;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        el.value = el.value.substring(0, start) + "    " + el.value.substring(end);
+        el.selectionStart = el.selectionEnd = start + 4;
+        updateLineNumbers();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveCurrentFile();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runActiveCode("auto");
+      }
+    });
+
+    function updateActiveFileLabel() {
+      $("activeFileLabel").textContent = (state.activeFile || "scratch.py") + (state.dirty ? " ●" : "");
+    }
+
+    function fileIcon(name) {
+      const lower = name.toLowerCase();
+      if (lower.endsWith(".py")) return "🐍";
+      if (lower.endsWith(".html") || lower.endsWith(".htm")) return "🌐";
+      if (lower.endsWith(".css")) return "🎨";
+      if (lower.endsWith(".js") || lower.endsWith(".ts")) return "⚡";
+      if (lower.endsWith(".json")) return "📋";
+      if (lower.endsWith(".bat") || lower.endsWith(".sh")) return "⚙️";
+      if (lower.endsWith(".md")) return "📝";
+      return "📄";
+    }
+
+    /* ---------------- Provider Status & Models ---------------- */
+    function populateModelSelects(models) {
+      const list = models && models.length ? models : DEFAULT_MODELS;
+      state.availableModels = [...list];
+      state.agents.forEach((ag) => {
+        if (!ag.model || (!list.includes(ag.model) && DEFAULT_MODELS.includes(ag.model))) {
+          ag.model = list[0];
+        }
+      });
+      renderAgentsList();
+      populateModalModelSelect();
+    }
+
+    function populateModalModelSelect(selectedModel = "") {
+      const sel = $("agentModelSelect");
+      if (!sel) return;
+      const list = state.availableModels.length ? state.availableModels : DEFAULT_MODELS;
+      sel.innerHTML = "";
+      list.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+      if (selectedModel && !list.includes(selectedModel)) {
+        const extra = document.createElement("option");
+        extra.value = selectedModel;
+        extra.textContent = selectedModel;
+        sel.appendChild(extra);
+      }
+      sel.value = selectedModel || list[0];
+    }
+
+    $("providerSelect").addEventListener("change", () => {
+      const p = $("providerSelect").value;
+      const urlMap = {
+        cli2api: "http://127.0.0.1:8787",
+        ollama: "http://127.0.0.1:11434",
+        llamacpp: "http://127.0.0.1:8080",
+        openai: "https://api.openai.com/v1"
+      };
+      $("providerUrl").value = urlMap[p] || "http://127.0.0.1:8787";
+      $("apiKeyWrap").style.display = p === "openai" ? "flex" : "none";
+      checkProviderStatus();
+    });
+
+    async function checkProviderStatus() {
+      $("connText").textContent = "در حال بررسی...";
+      $("connDot").classList.remove("ok");
+      const provider = $("providerSelect").value;
+      const url = $("providerUrl").value.trim();
+      const apiKey = $("apiKeyInput").value.trim();
+      try {
+        const qs = new URLSearchParams({ provider, url, api_key: apiKey });
+        const res = await fetch(`/api/provider/status?${qs}`);
+        const data = await res.json();
+        if (data.connected) {
+          $("connDot").classList.add("ok");
+          $("connText").textContent = `متصل (${provider})`;
+        } else {
+          $("connText").textContent = `قطع (${provider})`;
+        }
+        const allModels = [...(data.models || [])];
+        if (Array.isArray(data.agy_models)) {
+          data.agy_models.forEach((x) => {
+            const id = typeof x === "string" ? x : (x.id || x.name);
+            if (id && !allModels.includes(id)) allModels.push(id);
+          });
+        }
+        populateModelSelects(allModels);
+      } catch (err) {
+        $("connText").textContent = "خطا در اتصال";
+        populateModelSelects(DEFAULT_MODELS);
+      }
+    }
+
+    $("checkConnBtn").addEventListener("click", checkProviderStatus);
+
+    /* ---------------- File Explorer ---------------- */
+    function renderFileTree() {
+      const q = $("fileSearchInput").value.trim().toLowerCase();
+      const list = state.files.filter((f) => !q || f.toLowerCase().includes(q));
+      $("fileCountBadge").textContent = String(state.files.length);
+      const container = $("fileTree");
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">${state.files.length ? "فایلی با این نام پیدا نشد." : "فایلی در فضای کاری نیست."}</div>`;
+        return;
+      }
+      container.innerHTML = "";
+      list.forEach((f) => {
+        const row = document.createElement("div");
+        row.className = "file-item" + (f === state.activeFile ? " active" : "");
+        const left = document.createElement("div");
+        left.className = "file-name-wrap";
+        left.innerHTML = `<span>${fileIcon(f)}</span><span>${escapeHtml(f)}</span>`;
+        row.appendChild(left);
+
+        if (f.endsWith(".py") || f.endsWith(".js")) {
+          const runBtn = document.createElement("button");
+          runBtn.className = "file-quick-run";
+          runBtn.textContent = "▶";
+          runBtn.title = "اجرای فایل";
+          runBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openFile(f).then(() => runActiveCode("auto"));
+          });
+          row.appendChild(runBtn);
+        }
+
+        row.addEventListener("click", () => openFile(f));
+        container.appendChild(row);
+      });
+    }
+
+    $("fileSearchInput").addEventListener("input", renderFileTree);
+
+    async function inspectProjectFolder() {
+      const dir = $("projectDirInput").value.trim();
+      if (!dir) {
+        state.projectDir = "";
+        $("folderStatus").textContent = "";
+        return;
+      }
+      $("folderStatus").textContent = "در حال خواندن...";
+      try {
+        const res = await fetch(`/api/project/inspect?path=${encodeURIComponent(dir)}`);
+        const data = await res.json();
+        if (!data.ok) {
+          $("folderStatus").textContent = `❌ ${data.error || "خطا"}`;
+          return;
+        }
+        state.projectDir = data.path;
+        state.runId = "";
+        state.files = data.files || [];
+        $("folderStatus").textContent = `✅ ${data.count} فایل`;
+        $("statusWorkspace").textContent = `پروژه: ${data.path}`;
+        $("statusRunId").textContent = "";
+        renderFileTree();
+        if (state.files.length) openFile(state.files[0]);
+      } catch (err) {
+        $("folderStatus").textContent = "❌ خطا در ارتباط";
+      }
+    }
+
+    $("inspectBtn").addEventListener("click", inspectProjectFolder);
+
+    async function refreshWorkspaceFiles() {
+      if (state.runId) {
+        try {
+          const res = await fetch(`/api/runs/${encodeURIComponent(state.runId)}/files`);
+          const data = await res.json();
+          if (data.ok) {
+            state.files = data.files || [];
+            renderFileTree();
+          }
+        } catch (e) {}
+      } else if (state.projectDir) {
+        await inspectProjectFolder();
+      }
+    }
+
+    $("refreshFilesBtn").addEventListener("click", refreshWorkspaceFiles);
+
+    $("newScratchBtn").addEventListener("click", () => {
+      const name = prompt("نام فایل جدید (مثلاً app.py):", "scratch.py");
+      if (!name || !name.trim()) return;
+      state.activeFile = name.trim();
+      $("codeEditor").value = "";
+      state.dirty = true;
+      if (!state.files.includes(state.activeFile)) state.files.unshift(state.activeFile);
+      updateActiveFileLabel();
+      updateLineNumbers();
+      renderFileTree();
+      switchEditorTab("code");
+    });
+
+    async function openFile(filePath) {
+      state.activeFile = filePath;
+      renderFileTree();
+      try {
+        const qs = new URLSearchParams({ file_path: filePath });
+        if (state.runId) qs.set("run_id", state.runId);
+        else if (state.projectDir) qs.set("project_dir", state.projectDir);
+        const res = await fetch(`/api/file/content?${qs}`);
+        if (res.ok) {
+          const data = await res.json();
+          $("codeEditor").value = data.content || "";
+          state.dirty = false;
+          updateActiveFileLabel();
+          updateLineNumbers();
+          if (filePath.toLowerCase().endsWith(".html")) {
+            updatePreview();
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function saveCurrentFile() {
+      const filePath = state.activeFile || "scratch.py";
+      const payload = {
+        run_id: state.runId,
+        project_dir: state.projectDir,
+        file_path: filePath,
+        content: $("codeEditor").value
+      };
+      try {
+        const res = await fetch("/api/file/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          state.dirty = false;
+          if (!state.files.includes(data.file_path)) {
+            state.files.push(data.file_path);
+            renderFileTree();
+          }
+          updateActiveFileLabel();
+          appendTerminal("output", `<span class="term-ok">✓ ذخیره شد: ${escapeHtml(data.file_path)}</span>\n`);
+          if (filePath.toLowerCase().endsWith(".html")) updatePreview();
+          return true;
+        } else {
+          appendTerminal("output", `<span class="term-err">خطا در ذخیره: ${escapeHtml(data.detail || "نامشخص")}</span>\n`);
+        }
+      } catch (err) {
+        appendTerminal("output", `<span class="term-err">خطا در ارتباط با سرور: ${escapeHtml(String(err))}</span>\n`);
+      }
+      return false;
+    }
+
+    $("saveFileBtn").addEventListener("click", saveCurrentFile);
+
+    /* ---------------- Editor Tabs & Live Preview ---------------- */
+    function switchEditorTab(mode) {
+      const isPreview = mode === "preview";
+      $("tabCodeBtn").classList.toggle("active", !isPreview);
+      $("tabPreviewBtn").classList.toggle("active", isPreview);
+      $("codeView").style.display = isPreview ? "none" : "flex";
+      $("previewWrap").style.display = isPreview ? "block" : "none";
+      if (isPreview) updatePreview();
+    }
+
+    function updatePreview() {
+      const frame = $("previewFrame");
+      const active = state.activeFile || "";
+      if (state.runId && active.toLowerCase().endsWith(".html")) {
+        frame.removeAttribute("srcdoc");
+        frame.src = `/preview/${encodeURIComponent(state.runId)}/${active}?t=${Date.now()}`;
+      } else if (active.toLowerCase().endsWith(".html")) {
+        frame.removeAttribute("src");
+        frame.srcdoc = $("codeEditor").value;
+      } else {
+        frame.removeAttribute("src");
+        frame.srcdoc = "<div style='font-family:sans-serif;padding:24px;color:#555;direction:rtl'>برای پیش‌نمایش زنده، یک فایل HTML (مثل index.html) را باز کنید.</div>";
+      }
+    }
+
+    $("tabCodeBtn").addEventListener("click", () => switchEditorTab("code"));
+    $("tabPreviewBtn").addEventListener("click", () => switchEditorTab("preview"));
+
+    /* ---------------- Terminal & Safe Code Execution ---------------- */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTerminal() {
+      const out = $("terminalOutput");
+      out.innerHTML = state.termLogs[state.termTab] || '<span class="term-muted">$ خروجی خالی است.</span>';
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function appendTerminal(tab, html) {
+      state.termLogs[tab] = (state.termLogs[tab] || "") + html;
+      if (state.termTab === tab) renderTerminal();
+    }
+
+    document.querySelectorAll(".term-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".term-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.termTab = btn.dataset.termTab;
+        renderTerminal();
+      });
+    });
+
+    $("clearTermBtn").addEventListener("click", () => {
+      state.termLogs[state.termTab] = "";
+      renderTerminal();
+    });
+
+    $("toggleTermBtn").addEventListener("click", () => {
+      const pane = $("terminalPane");
+      const collapsed = pane.classList.toggle("collapsed");
+      $("toggleTermBtn").textContent = collapsed ? "▴" : "▾";
+    });
+
+    async function executeCodePayload(payload, targetTab = "output") {
+      $("terminalPane").classList.remove("collapsed");
+      $("toggleTermBtn").textContent = "▾";
+      document.querySelectorAll(".term-tab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.termTab === targetTab);
+      });
+      state.termTab = targetTab;
+
+      const badge = $("termExitBadge");
+      badge.className = "exit-badge";
+      badge.textContent = "در حال اجرا...";
+      appendTerminal(targetTab, `<span class="term-cmd">$ running...</span>\n`);
+
+      try {
+        const res = await fetch("/api/code/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          badge.className = "exit-badge err";
+          badge.textContent = `HTTP ${res.status}`;
+          appendTerminal(targetTab, `<span class="term-err">${escapeHtml(data.detail || "خطای اجرا")}</span>\n\n`);
+          return;
+        }
+        badge.className = data.ok ? "exit-badge ok" : "exit-badge err";
+        badge.textContent = data.timed_out
+          ? `TIMEOUT (${data.duration_ms}ms)`
+          : `exit ${data.exit_code} • ${data.duration_ms}ms`;
+
+        let block = `<span class="term-cmd">$ ${escapeHtml(data.command || "run")}</span>\n`;
+        if (data.stdout) block += `${escapeHtml(data.stdout)}${data.stdout.endsWith("\n") ? "" : "\n"}`;
+        if (data.stderr) block += `<span class="term-err">${escapeHtml(data.stderr)}</span>\n`;
+        if (!data.stdout && !data.stderr) block += `<span class="term-muted">(خروجی خالی)</span>\n`;
+        block += "\n";
+        appendTerminal(targetTab, block);
+      } catch (err) {
+        badge.className = "exit-badge err";
+        badge.textContent = "ERROR";
+        appendTerminal(targetTab, `<span class="term-err">خطا در ارتباط با سرور: ${escapeHtml(String(err))}</span>\n\n`);
+      }
+    }
+
+    async function runActiveCode(lang = "auto") {
+      const timeout = parseInt($("timeoutSelect").value, 10) || 15;
+      const file = state.activeFile || "";
+      const isHtml = file.toLowerCase().endsWith(".html");
+      if (isHtml && lang === "auto") {
+        if (state.dirty) await saveCurrentFile();
+        switchEditorTab("preview");
+        return;
+      }
+
+      if (file && (state.runId || state.projectDir || state.dirty)) {
+        await saveCurrentFile();
+        await executeCodePayload({
+          run_id: state.runId,
+          project_dir: state.projectDir,
+          file_path: file,
+          language: lang,
+          timeout
+        }, lang === "pytest" ? "pytest" : "output");
+      } else {
+        await executeCodePayload({
+          run_id: state.runId,
+          project_dir: state.projectDir,
+          code: $("codeEditor").value,
+          language: lang === "pytest" ? "python" : "python",
+          timeout
+        }, "output");
+      }
+    }
+
+    $("runCodeBtn").addEventListener("click", () => runActiveCode("auto"));
+    $("topRunBtn").addEventListener("click", () => runActiveCode("auto"));
+    $("runPytestBtn").addEventListener("click", () => runActiveCode("pytest"));
+
+    $("quickRunBtn").addEventListener("click", () => {
+      const snippet = $("quickCodeInput").value.trim();
+      if (!snippet) return;
+      const timeout = parseInt($("timeoutSelect").value, 10) || 15;
+      executeCodePayload({
+        run_id: state.runId,
+        project_dir: state.projectDir,
+        code: snippet,
+        language: "python",
+        timeout
+      }, "output");
+    });
+
+    $("quickCodeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("quickRunBtn").click();
+    });
+
+    /* ---------------- Dynamic Agent Pipeline & Role Manager ---------------- */
+    function saveAgentsToStorage() {
+      try { localStorage.setItem(AGENTS_KEY, JSON.stringify(state.agents)); } catch (e) {}
+    }
+
+    function loadAgentsFromStorage() {
+      try {
+        const raw = localStorage.getItem(AGENTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.agents = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      state.agents = createDefaultAgents(state.availableModels[0] || DEFAULT_MODELS[0]);
+    }
+
+    function clampRoundsUI(val) {
+      let n = parseInt(val, 10);
+      if (Number.isNaN(n) || n < 1) n = 1;
+      if (n > MAX_ROUNDS_LIMIT) n = MAX_ROUNDS_LIMIT;
+      return n;
+    }
+
+    function syncLoopUI() {
+      const enabled = $("enableLoopChk").checked;
+      const rounds = clampRoundsUI($("maxRoundsInput").value);
+      $("maxRoundsInput").value = String(rounds);
+      $("maxRoundsInput").disabled = !enabled;
+      $("loopStatusPill").textContent = enabled ? `تا ${rounds} دور` : "تک‌مرحله‌ای (بدون لوپ)";
+      try {
+        localStorage.setItem(LOOP_KEY, JSON.stringify({ enableLoop: enabled, maxRounds: rounds }));
+      } catch (e) {}
+    }
+
+    function loadLoopFromStorage() {
+      try {
+        const raw = localStorage.getItem(LOOP_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          $("enableLoopChk").checked = parsed.enableLoop !== false;
+          $("maxRoundsInput").value = String(clampRoundsUI(parsed.maxRounds || 4));
+        }
+      } catch (e) {}
+      syncLoopUI();
+    }
+
+    $("enableLoopChk").addEventListener("change", syncLoopUI);
+    $("maxRoundsInput").addEventListener("change", syncLoopUI);
+    $("maxRoundsInput").addEventListener("input", () => {
+      const enabled = $("enableLoopChk").checked;
+      const v = parseInt($("maxRoundsInput").value, 10);
+      if (enabled && !Number.isNaN(v)) {
+        const clamped = Math.max(1, Math.min(MAX_ROUNDS_LIMIT, v));
+        $("loopStatusPill").textContent = `تا ${clamped} دور`;
+      }
+    });
+
+    async function loadRolePresets() {
+      try {
+        const res = await fetch("/api/roles/presets");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.presets) && data.presets.length) {
+            state.rolePresets = data.presets;
+          }
+        }
+      } catch (e) {}
+      renderPresetSelect();
+    }
+
+    function renderPresetSelect() {
+      const sel = $("agentPresetSelect");
+      sel.innerHTML = '<option value="">-- انتخاب قالب آماده برای پرکردن سریع --</option>';
+      state.rolePresets.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.preset_id;
+        opt.textContent = `${p.icon || "🤖"} ${p.name}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderAgentsList() {
+      const container = $("agentsList");
+      container.innerHTML = "";
+      const enabledCount = state.agents.filter((a) => a.enabled).length;
+      $("agentCountBadge").textContent = `${enabledCount}/${state.agents.length}`;
+
+      const models = state.availableModels.length ? state.availableModels : DEFAULT_MODELS;
+
+      state.agents.forEach((ag, idx) => {
+        const card = document.createElement("div");
+        const isActive = state.activeAgentId === ag.id;
+        card.className = "agent-pill" + (!ag.enabled ? " disabled-card" : "") + (isActive ? ` active-${ag.role_type}` : "");
+        card.id = `card-${ag.id}`;
+
+        const top = document.createElement("div");
+        top.className = "agent-pill-top";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "agent-title-wrap";
+
+        const orderBadge = document.createElement("span");
+        orderBadge.className = "agent-order-badge";
+        orderBadge.textContent = `#${idx + 1}`;
+
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.checked = !!ag.enabled;
+        chk.title = "فعال / غیرفعال کردن ایجنت";
+        chk.addEventListener("change", () => {
+          ag.enabled = chk.checked;
+          saveAgentsToStorage();
+          renderAgentsList();
+        });
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "agent-name-text";
+        nameSpan.textContent = `${ag.icon || "🤖"} ${ag.name}`;
+        nameSpan.title = ag.name;
+
+        const roleTag = document.createElement("span");
+        roleTag.className = "agent-role-tag";
+        roleTag.textContent = ROLE_TYPE_LABELS[ag.role_type] || ag.role_type;
+
+        titleWrap.appendChild(orderBadge);
+        titleWrap.appendChild(chk);
+        titleWrap.appendChild(nameSpan);
+        titleWrap.appendChild(roleTag);
+
+        const stateSpan = document.createElement("span");
+        stateSpan.className = "agent-state";
+        stateSpan.id = `state-${ag.id}`;
+        stateSpan.textContent = isActive ? (state.activeAgentStatus || "در حال کار...") : (ag.enabled ? "آماده" : "غیرفعال");
+
+        top.appendChild(titleWrap);
+        top.appendChild(stateSpan);
+
+        const bottom = document.createElement("div");
+        bottom.className = "agent-pill-bottom";
+
+        const sel = document.createElement("select");
+        models.forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m;
+          sel.appendChild(opt);
+        });
+        if (ag.model && !models.includes(ag.model)) {
+          const extra = document.createElement("option");
+          extra.value = ag.model;
+          extra.textContent = ag.model;
+          sel.appendChild(extra);
+        }
+        sel.value = ag.model || models[0];
+        sel.addEventListener("change", () => {
+          ag.model = sel.value;
+          saveAgentsToStorage();
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "agent-actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.className = "mini-btn";
+        upBtn.textContent = "▲";
+        upBtn.title = "انتقال به بالا (ترتیب اجرا)";
+        upBtn.disabled = idx === 0 || state.runningTeam;
+        upBtn.addEventListener("click", () => moveAgent(idx, -1));
+
+        const downBtn = document.createElement("button");
+        downBtn.className = "mini-btn";
+        downBtn.textContent = "▼";
+        downBtn.title = "انتقال به پایین (ترتیب اجرا)";
+        downBtn.disabled = idx === state.agents.length - 1 || state.runningTeam;
+        downBtn.addEventListener("click", () => moveAgent(idx, 1));
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "mini-btn";
+        editBtn.textContent = "✏️";
+        editBtn.title = "تغییر نقش و تنظیمات ایجنت";
+        editBtn.disabled = state.runningTeam;
+        editBtn.addEventListener("click", () => openAgentModal(ag));
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "mini-btn danger";
+        delBtn.textContent = "🗑️";
+        delBtn.title = "حذف ایجنت";
+        delBtn.disabled = state.agents.length <= 1 || state.runningTeam;
+        delBtn.addEventListener("click", () => deleteAgent(ag.id));
+
+        actions.appendChild(upBtn);
+        actions.appendChild(downBtn);
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        bottom.appendChild(sel);
+        bottom.appendChild(actions);
+
+        card.appendChild(top);
+        card.appendChild(bottom);
+        container.appendChild(card);
+      });
+    }
+
+    function moveAgent(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.agents.length) return;
+      const [item] = state.agents.splice(index, 1);
+      state.agents.splice(target, 0, item);
+      saveAgentsToStorage();
+      renderAgentsList();
+    }
+
+    function deleteAgent(agentId) {
+      if (state.agents.length <= 1) return;
+      state.agents = state.agents.filter((a) => a.id !== agentId);
+      saveAgentsToStorage();
+      renderAgentsList();
+    }
+
+    function openAgentModal(agent = null) {
+      state.editingAgentId = agent ? agent.id : null;
+      $("agentModalTitle").textContent = agent ? `ویرایش نقش و ایجنت: ${agent.name}` : "افزودن ایجنت / نقش جدید";
+      $("agentPresetSelect").value = "";
+      $("agentNameInput").value = agent ? agent.name : "";
+      $("agentIconInput").value = agent ? (agent.icon || "🤖") : "🤖";
+      $("agentRoleTypeSelect").value = agent ? (agent.role_type || "custom") : "custom";
+      $("agentPromptInput").value = agent ? (agent.system_prompt || "") : "";
+      $("agentEnabledChk").checked = agent ? !!agent.enabled : true;
+      $("agentRunOnceChk").checked = agent ? !!agent.run_once : false;
+      populateModalModelSelect(agent ? agent.model : (state.availableModels[0] || DEFAULT_MODELS[0]));
+      $("agentModal").classList.add("open");
+      $("agentNameInput").focus();
+    }
+
+    function closeAgentModal() {
+      $("agentModal").classList.remove("open");
+      state.editingAgentId = null;
+    }
+
+    $("agentPresetSelect").addEventListener("change", () => {
+      const pid = $("agentPresetSelect").value;
+      const preset = state.rolePresets.find((p) => p.preset_id === pid);
+      if (!preset) return;
+      $("agentNameInput").value = preset.name;
+      $("agentIconInput").value = preset.icon || "🤖";
+      $("agentRoleTypeSelect").value = preset.role_type || "custom";
+      $("agentPromptInput").value = preset.system_prompt || "";
+      $("agentRunOnceChk").checked = !!preset.run_once;
+    });
+
+    document.querySelectorAll("#emojiPicker .emoji-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("agentIconInput").value = chip.dataset.emoji || "🤖";
+      });
+    });
+
+    $("addAgentBtn").addEventListener("click", () => openAgentModal(null));
+    $("closeAgentModalBtn").addEventListener("click", closeAgentModal);
+    $("cancelAgentModalBtn").addEventListener("click", closeAgentModal);
+    $("agentModal").addEventListener("click", (e) => {
+      if (e.target === $("agentModal")) closeAgentModal();
+    });
+
+    $("saveAgentModalBtn").addEventListener("click", () => {
+      const name = $("agentNameInput").value.trim() || "ایجنت جدید";
+      const icon = $("agentIconInput").value.trim() || "🤖";
+      const roleType = $("agentRoleTypeSelect").value || "custom";
+      const model = $("agentModelSelect").value || state.availableModels[0] || DEFAULT_MODELS[0];
+      const prompt = $("agentPromptInput").value.trim();
+      const enabled = $("agentEnabledChk").checked;
+      const runOnce = $("agentRunOnceChk").checked;
+
+      if (state.editingAgentId) {
+        const existing = state.agents.find((a) => a.id === state.editingAgentId);
+        if (existing) {
+          existing.name = name;
+          existing.icon = icon;
+          existing.role_type = roleType;
+          existing.model = model;
+          existing.system_prompt = prompt;
+          existing.enabled = enabled;
+          existing.run_once = runOnce;
+        }
+      } else {
+        const newId = `agent_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        state.agents.push({
+          id: newId,
+          name,
+          icon,
+          role_type: roleType,
+          model,
+          system_prompt: prompt,
+          enabled,
+          run_once: runOnce
+        });
+      }
+      saveAgentsToStorage();
+      renderAgentsList();
+      closeAgentModal();
+    });
+
+    $("resetAgentsBtn").addEventListener("click", () => {
+      if (state.runningTeam) return;
+      state.agents = createDefaultAgents(state.availableModels[0] || DEFAULT_MODELS[0]);
+      saveAgentsToStorage();
+      renderAgentsList();
+    });
+
+    /* ---------------- Dynamic Multi-Agent SSE Stream ---------------- */
+    function setActiveAgent(agentId, statusText) {
+      state.activeAgentId = agentId || null;
+      state.activeAgentStatus = statusText || "در حال کار...";
+      renderAgentsList();
+    }
+
+    function resetAgentStates() {
+      state.activeAgentId = null;
+      state.activeAgentStatus = "";
+      renderAgentsList();
+    }
+
+    function addChatMessage(role, title, body, files = []) {
+      const feed = $("chatFeed");
+      const card = document.createElement("div");
+      card.className = `msg-card role-${role || "custom"}`;
+      const head = document.createElement("div");
+      head.className = "msg-head";
+      head.innerHTML = `<span>${escapeHtml(title)}</span>`;
+      const content = document.createElement("div");
+      content.className = "msg-body";
+      content.textContent = body || "";
+      card.appendChild(head);
+      card.appendChild(content);
+
+      if (files && files.length) {
+        const chips = document.createElement("div");
+        chips.className = "msg-chips";
+        files.forEach((f) => {
+          const chip = document.createElement("span");
+          chip.className = "file-chip";
+          chip.textContent = f;
+          chip.addEventListener("click", () => openFile(f));
+          chips.appendChild(chip);
+        });
+        card.appendChild(chips);
+      }
+      feed.appendChild(card);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    const ROLE_LABELS = {
+      planner: "🏗️ معمار",
+      architect: "🏗️ معمار",
+      coder: "💻 برنامه‌نویس",
+      tester: "🧪 تستر",
+      security: "🛡️ ممیز امنیت",
+      reviewer: "🔍 بازبین کد",
+      custom: "🤖 ایجنت سفارشی"
+    };
+
+    function handleTeamEvent(ev, data) {
+      if (ev === "session") {
+        state.runId = data.run_id;
+        $("zipBtn").disabled = false;
+        $("statusRunId").textContent = `Run: ${data.run_id}`;
+        $("statusWorkspace").textContent = `فضای کاری: ${data.workspace}`;
+      } else if (ev === "start") {
+        const loopNote = data.enable_loop === false ? "تک‌مرحله‌ای (لوپ غیرفعال)" : `حداکثر ${data.max_rounds} دور`;
+        addChatMessage("system", `🚀 شروع ماموریت (${loopNote})`, data.goal || "");
+      } else if (ev === "agent_thinking") {
+        const targetId = data.agent_id || data.role;
+        setActiveAgent(targetId, `دور ${data.round || 1}...`);
+      } else if (ev === "agent_message") {
+        const role = data.role || "custom";
+        const baseLabel = data.title || ROLE_LABELS[role] || role;
+        const label = `${baseLabel} (دور ${data.round || 1})`;
+        const meta = data.meta || {};
+        const metaFiles = meta.written || meta.file_names || meta.files || meta.target_files || [];
+        addChatMessage(role, label, data.content || "", Array.isArray(metaFiles) ? metaFiles : []);
+        if (role === "security") {
+          appendTerminal("security", `<span class="term-cmd">[Security Round ${data.round || 1}]</span>\n${escapeHtml(data.content || "")}\n\n`);
+        }
+        if (role === "coder" || (Array.isArray(meta.written) && meta.written.length)) {
+          refreshWorkspaceFiles();
+        }
+      } else if (ev === "test_result" || ev === "pytest" || ev === "tests_result") {
+        const ok = !!data.passed || data.exit_code === 0;
+        const txt = data.output || data.stdout || JSON.stringify(data);
+        appendTerminal("pytest", `<span class="${ok ? "term-ok" : "term-err"}">[Pytest ${ok ? "PASS" : "FAIL"}]</span>\n${escapeHtml(txt)}\n\n`);
+      } else if (ev === "files_written") {
+        refreshWorkspaceFiles();
+      } else if (ev === "complete" || ev === "done") {
+        resetAgentStates();
+        refreshWorkspaceFiles();
+        const summary = data.summary || `پایان در ${data.rounds || 1} دور | تایید: ${data.approved ? "✅" : "⚠️"} | تست‌ها: ${data.tests_passed ? "✅" : "⚠️"}`;
+        addChatMessage("system", "✅ پایان اجرا", summary);
+      } else if (ev === "error") {
+        resetAgentStates();
+        addChatMessage("security", "❌ خطا", data.message || "خطای غیرمنتظره");
+      }
+    }
+
+    async function startTeamRun() {
+      const goal = $("goalInput").value.trim();
+      if (!goal || state.runningTeam) return;
+      const enabledAgents = state.agents.filter((a) => a.enabled);
+      if (!enabledAgents.length) {
+        addChatMessage("security", "⚠️ خطا", "حداقل یک ایجنت باید فعال باشد.");
+        return;
+      }
+
+      state.runningTeam = true;
+      $("startTeamBtn").disabled = true;
+      $("startTeamBtn").textContent = "⏳ در حال اجرا...";
+      renderAgentsList();
+
+      const enableLoop = $("enableLoopChk").checked;
+      const maxRounds = clampRoundsUI($("maxRoundsInput").value);
+      const fallbackModel = enabledAgents[0].model || DEFAULT_MODELS[0];
+      const findModel = (rt) => (state.agents.find((a) => a.role_type === rt) || {}).model || fallbackModel;
+
+      const payload = {
+        goal,
+        provider: $("providerSelect").value,
+        cli2api_url: $("providerUrl").value.trim(),
+        architect_model: findModel("planner"),
+        coder_model: findModel("coder"),
+        tester_model: findModel("tester"),
+        security_model: findModel("security"),
+        enable_security: state.agents.some((a) => a.role_type === "security" && a.enabled),
+        project_dir: $("projectDirInput").value.trim(),
+        api_key: $("apiKeyInput").value.trim(),
+        max_rounds: maxRounds,
+        enable_loop: enableLoop,
+        agents: state.agents
+      };
+
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          addChatMessage("security", "❌ خطای شروع", err.detail || `HTTP ${res.status}`);
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop() || "";
+          for (const chunk of parts) {
+            const line = chunk.trim();
+            if (!line.startsWith("data:")) continue;
+            try {
+              const parsed = JSON.parse(line.slice(5).trim());
+              handleTeamEvent(parsed.event, parsed.data || {});
+            } catch (e) {}
+          }
+        }
+      } catch (err) {
+        addChatMessage("security", "❌ خطای شبکه", String(err));
+      } finally {
+        state.runningTeam = false;
+        $("startTeamBtn").disabled = false;
+        $("startTeamBtn").textContent = "🚀 اجرای تیم ایجنت‌ها";
+        resetAgentStates();
+      }
+    }
+
+    $("startTeamBtn").addEventListener("click", startTeamRun);
+    $("zipBtn").addEventListener("click", () => {
+      if (state.runId) window.open(`/api/download/${encodeURIComponent(state.runId)}`, "_blank");
+    });
+
+    /* ---------------- Init ---------------- */
+    initTheme();
+    loadAgentsFromStorage();
+    loadLoopFromStorage();
+    populateModelSelects(DEFAULT_MODELS);
+    renderPresetSelect();
+    loadRolePresets();
+    updateLineNumbers();
+    updateActiveFileLabel();
+    checkProviderStatus();
+  </script>
+</body>
+</html>
