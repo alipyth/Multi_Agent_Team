@@ -498,6 +498,26 @@ def call_llm_json(
     raise RuntimeError("LLM call failed unexpectedly")
 
 
+def list_workspace_files(workspace: Path, max_files: int = 200) -> List[str]:
+    """List all source/output files in a workspace without truncating large files (e.g. big HTML/Python outputs)."""
+    found: List[str] = []
+    if not workspace.is_dir():
+        return found
+    root = workspace.resolve()
+    for path in sorted(root.rglob("*")):
+        if len(found) >= max_files:
+            break
+        if any(part in IGNORE_DIRS for part in path.parts):
+            continue
+        if not path.is_file() or not path.name.endswith(ALLOWED_EXTS):
+            continue
+        try:
+            found.append(path.relative_to(root).as_posix())
+        except Exception:
+            continue
+    return found
+
+
 def read_existing_project(workspace: Path, max_files: int = 25, max_chars_per_file: int = 12000) -> Dict[str, str]:
     """Read existing source files from a user-provided project folder safely."""
     loaded: Dict[str, str] = {}
@@ -840,7 +860,18 @@ def run_team_loop(
                 tests_executed = True
                 state.last_test_passed = passed
                 state.last_test_output = test_out
-                emit("test_result", {"round": r, "passed": passed, "output": test_out})
+                disk_files = list_workspace_files(workspace)
+                disk_html = [k for k in disk_files if k.lower().endswith(".html")]
+                emit(
+                    "test_result",
+                    {
+                        "round": r,
+                        "passed": passed,
+                        "output": test_out,
+                        "disk_files": disk_files,
+                        "html_files": disk_html,
+                    },
+                )
 
             # ── TESTER / QA ──────────────────────────────────────────────────
             elif agent.role_type == "tester":
@@ -1029,7 +1060,18 @@ def run_team_loop(
                     tests_executed = True
                     state.last_test_passed = passed
                     state.last_test_output = test_out
-                    emit("test_result", {"round": r, "passed": passed, "output": test_out})
+                    disk_files = list_workspace_files(workspace)
+                    disk_html = [k for k in disk_files if k.lower().endswith(".html")]
+                    emit(
+                        "test_result",
+                        {
+                            "round": r,
+                            "passed": passed,
+                            "output": test_out,
+                            "disk_files": disk_files,
+                            "html_files": disk_html,
+                        },
+                    )
 
                 if not custom_ok:
                     state.last_critique = f"[{agent.name}] {summary}"
@@ -1043,7 +1085,8 @@ def run_team_loop(
         state.approved = False
 
     _write_auto_readme(state)
-    html_files = [k for k in state.files.keys() if k.endswith(".html")]
+    disk_files = list_workspace_files(workspace)
+    html_files = sorted(set([k for k in state.files.keys() if k.lower().endswith(".html")] + [k for k in disk_files if k.lower().endswith(".html")]))
     emit(
         "complete",
         {
@@ -1056,6 +1099,7 @@ def run_team_loop(
             "run_id": workspace.name,
             "is_existing_project": is_existing_project,
             "files": state.files,
+            "disk_files": disk_files,
             "diffs": state.last_diffs,
             "html_files": html_files,
         },

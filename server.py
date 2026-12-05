@@ -30,6 +30,7 @@ from core import (
     TeamCancelledError,
     clamp_rounds,
     list_agy_models,
+    list_workspace_files,
     read_existing_project,
     run_team_loop,
 )
@@ -232,8 +233,8 @@ async def inspect_project(path: str = "") -> Dict[str, Any]:
     p = Path(clean)
     if not p.exists() or not p.is_dir():
         return {"ok": False, "error": "پوشه پیدا نشد", "files": []}
-    files = read_existing_project(p)
-    return {"ok": True, "path": str(p.resolve()), "count": len(files), "files": list(files.keys())}
+    files = list_workspace_files(p)
+    return {"ok": True, "path": str(p.resolve()), "count": len(files), "files": files}
 
 
 @app.get("/api/provider/status")
@@ -391,8 +392,9 @@ async def stop_run(run_id: str) -> Dict[str, Any]:
 @app.get("/api/runs/{run_id}/files")
 async def list_run_files(run_id: str) -> Dict[str, Any]:
     ws = _resolve_workspace(run_id=run_id)
-    files = read_existing_project(ws)
-    return {"ok": True, "run_id": run_id, "workspace": str(ws), "files": list(files.keys()), "contents": files}
+    files = list_workspace_files(ws)
+    html_files = [f for f in files if f.lower().endswith(".html")]
+    return {"ok": True, "run_id": run_id, "workspace": str(ws), "files": files, "html_files": html_files}
 
 
 @app.get("/api/file/content")
@@ -520,7 +522,7 @@ async def preview_file(run_id: str, file_path: str) -> FileResponse:
     target = _safe_resolve(ws, file_path)
     if not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="فایل پیش‌نمایش پیدا نشد")
-    return FileResponse(str(target))
+    return FileResponse(str(target), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/download/{run_id}")

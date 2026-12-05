@@ -301,3 +301,23 @@ def test_mid_run_empty_response_degrades_gracefully(monkeypatch, tmp_path: Path)
     st = core.run_team_loop(goal="test resilience", workspace=tmp_path / "res_ws", max_rounds=2, enable_loop=False, agents=agents)
     assert len(st.history) == 2
     assert "پاسخ خالی" in st.history[1].content
+
+
+def test_large_files_and_html_listed_in_run_files(tmp_path: Path) -> None:
+    run_id = "largefiles01"
+    server.RUN_WORKSPACES[run_id] = tmp_path
+    try:
+        (tmp_path / "big_engine.py").write_text("# " + ("a" * 30000), encoding="utf-8")
+        (tmp_path / "index.html").write_text("<html><body>" + ("<p>hi</p>" * 3000) + "</body></html>", encoding="utf-8")
+        res = client.get(f"/api/runs/{run_id}/files")
+        assert res.status_code == 200
+        data = res.json()
+        assert "big_engine.py" in data["files"]
+        assert "index.html" in data["files"]
+        assert "index.html" in data["html_files"]
+
+        html = client.get("/").text
+        assert "syncLiveFiles" in html
+        assert "getBestHtmlFile" in html
+    finally:
+        server.RUN_WORKSPACES.pop(run_id, None)

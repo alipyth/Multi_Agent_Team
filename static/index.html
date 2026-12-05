@@ -1176,7 +1176,9 @@ print("Hello from Cursor Multi-Agent Studio!")
       runId: "",
       projectDir: "",
       files: [],
+      fileCache: {},
       activeFile: "scratch.py",
+      editorMode: "code",
       dirty: false,
       runningTeam: false,
       termTab: "output",
@@ -1373,6 +1375,16 @@ print("Hello from Cursor Multi-Agent Studio!")
             openFile(f).then(() => runActiveCode("auto"));
           });
           row.appendChild(runBtn);
+        } else if (f.toLowerCase().endsWith(".html") || f.toLowerCase().endsWith(".htm")) {
+          const prevBtn = document.createElement("button");
+          prevBtn.className = "file-quick-run";
+          prevBtn.textContent = "🌐";
+          prevBtn.title = "پیش‌نمایش زنده HTML";
+          prevBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openFile(f).then(() => switchEditorTab("preview"));
+          });
+          row.appendChild(prevBtn);
         }
 
         row.addEventListener("click", () => openFile(f));
@@ -1412,14 +1424,92 @@ print("Hello from Cursor Multi-Agent Studio!")
 
     $("inspectBtn").addEventListener("click", inspectProjectFolder);
 
-    async function refreshWorkspaceFiles() {
+    function getBestHtmlFile() {
+      if (state.activeFile && state.activeFile.toLowerCase().endsWith(".html")) {
+        return state.activeFile;
+      }
+      const htmls = state.files.filter((f) => f.toLowerCase().endsWith(".html") || f.toLowerCase().endsWith(".htm"));
+      if (!htmls.length) return "";
+      const idx = htmls.find((f) => f.toLowerCase() === "index.html" || f.toLowerCase().endsWith("/index.html"));
+      return idx || htmls[0];
+    }
+
+    function updatePreviewTabBadge() {
+      const htmlFile = getBestHtmlFile();
+      const btn = $("tabPreviewBtn");
+      if (htmlFile) {
+        btn.textContent = `🌐 پیش‌نمایش (${htmlFile})`;
+        btn.style.color = "var(--cyan)";
+      } else {
+        btn.textContent = "پیش‌نمایش (Preview)";
+        btn.style.color = "";
+      }
+    }
+
+    function syncLiveFiles(filesObj, fileList, autoOpen = false) {
+      const mergedSet = new Set(state.files);
+      let newHtmlFile = "";
+      let firstWritten = "";
+
+      if (filesObj && typeof filesObj === "object") {
+        Object.entries(filesObj).forEach(([k, v]) => {
+          const clean = String(k).replace(/\\/g, "/").replace(/^\/+/, "");
+          if (!clean) return;
+          if (!firstWritten) firstWritten = clean;
+          if (clean.toLowerCase().endsWith(".html")) newHtmlFile = clean;
+          mergedSet.add(clean);
+          state.fileCache[clean] = String(v ?? "");
+        });
+      }
+      if (Array.isArray(fileList)) {
+        fileList.forEach((f) => {
+          const clean = String(f).replace(/\\/g, "/").replace(/^\/+/, "");
+          if (!clean) return;
+          if (!firstWritten) firstWritten = clean;
+          if (clean.toLowerCase().endsWith(".html") && !newHtmlFile) newHtmlFile = clean;
+          mergedSet.add(clean);
+        });
+      }
+
+      state.files = Array.from(mergedSet).sort();
+      renderFileTree();
+      updatePreviewTabBadge();
+
+      // Real-time update of currently open file or auto-open first generated file
+      if (state.activeFile && state.fileCache[state.activeFile] !== undefined && !state.dirty) {
+        $("codeEditor").value = state.fileCache[state.activeFile];
+        updateLineNumbers();
+      } else if (autoOpen && (state.activeFile === "scratch.py" || !state.files.includes(state.activeFile))) {
+        const target = newHtmlFile || firstWritten || state.files[0];
+        if (target) {
+          if (state.fileCache[target] !== undefined) {
+            state.activeFile = target;
+            state.dirty = false;
+            $("codeEditor").value = state.fileCache[target];
+            updateActiveFileLabel();
+            updateLineNumbers();
+            renderFileTree();
+          } else {
+            openFile(target);
+          }
+        }
+      }
+
+      if (newHtmlFile || state.editorMode === "preview") {
+        updatePreview();
+      }
+    }
+
+    async function refreshWorkspaceFiles(autoOpen = false) {
       if (state.runId) {
         try {
           const res = await fetch(`/api/runs/${encodeURIComponent(state.runId)}/files`);
           const data = await res.json();
           if (data.ok) {
-            state.files = data.files || [];
-            renderFileTree();
+            syncLiveFiles(null, data.files || [], autoOpen);
+            if (state.activeFile && state.files.includes(state.activeFile) && !state.dirty) {
+              await openFile(state.activeFile);
+            }
           }
         } catch (e) {}
       } else if (state.projectDir) {
@@ -1445,6 +1535,15 @@ print("Hello from Cursor Multi-Agent Studio!")
     async function openFile(filePath) {
       state.activeFile = filePath;
       renderFileTree();
+      updatePreviewTabBadge();
+      if (state.fileCache[filePath] !== undefined && !state.runId && !state.projectDir) {
+        $("codeEditor").value = state.fileCache[filePath];
+        state.dirty = false;
+        updateActiveFileLabel();
+        updateLineNumbers();
+        if (filePath.toLowerCase().endsWith(".html")) updatePreview();
+        return;
+      }
       try {
         const qs = new URLSearchParams({ file_path: filePath });
         if (state.runId) qs.set("run_id", state.runId);
@@ -1453,12 +1552,19 @@ print("Hello from Cursor Multi-Agent Studio!")
         if (res.ok) {
           const data = await res.json();
           $("codeEditor").value = data.content || "";
+          state.fileCache[filePath] = data.content || "";
           state.dirty = false;
           updateActiveFileLabel();
           updateLineNumbers();
           if (filePath.toLowerCase().endsWith(".html")) {
             updatePreview();
           }
+        } else if (state.fileCache[filePath] !== undefined) {
+          $("codeEditor").value = state.fileCache[filePath];
+          state.dirty = false;
+          updateActiveFileLabel();
+          updateLineNumbers();
+          if (filePath.toLowerCase().endsWith(".html")) updatePreview();
         }
       } catch (e) {}
     }
@@ -1502,6 +1608,7 @@ print("Hello from Cursor Multi-Agent Studio!")
     /* ---------------- Editor Tabs & Live Preview ---------------- */
     function switchEditorTab(mode) {
       const isPreview = mode === "preview";
+      state.editorMode = isPreview ? "preview" : "code";
       $("tabCodeBtn").classList.toggle("active", !isPreview);
       $("tabPreviewBtn").classList.toggle("active", isPreview);
       $("codeView").style.display = isPreview ? "none" : "flex";
@@ -1509,18 +1616,35 @@ print("Hello from Cursor Multi-Agent Studio!")
       if (isPreview) updatePreview();
     }
 
-    function updatePreview() {
+    async function updatePreview() {
       const frame = $("previewFrame");
-      const active = state.activeFile || "";
-      if (state.runId && active.toLowerCase().endsWith(".html")) {
+      const htmlFile = getBestHtmlFile();
+      updatePreviewTabBadge();
+
+      if (htmlFile && state.runId) {
         frame.removeAttribute("srcdoc");
-        frame.src = `/preview/${encodeURIComponent(state.runId)}/${active}?t=${Date.now()}`;
-      } else if (active.toLowerCase().endsWith(".html")) {
+        frame.src = `/preview/${encodeURIComponent(state.runId)}/${htmlFile}?t=${Date.now()}`;
+      } else if (htmlFile && state.activeFile === htmlFile) {
         frame.removeAttribute("src");
         frame.srcdoc = $("codeEditor").value;
+      } else if (htmlFile && state.fileCache[htmlFile] !== undefined) {
+        frame.removeAttribute("src");
+        frame.srcdoc = state.fileCache[htmlFile];
+      } else if (htmlFile && state.projectDir) {
+        try {
+          const qs = new URLSearchParams({ file_path: htmlFile, project_dir: state.projectDir });
+          const res = await fetch(`/api/file/content?${qs}`);
+          if (res.ok) {
+            const data = await res.json();
+            state.fileCache[htmlFile] = data.content || "";
+            frame.removeAttribute("src");
+            frame.srcdoc = data.content || "";
+            return;
+          }
+        } catch (e) {}
       } else {
         frame.removeAttribute("src");
-        frame.srcdoc = "<div style='font-family:sans-serif;padding:24px;color:#555;direction:rtl'>برای پیش‌نمایش زنده، یک فایل HTML (مثل index.html) را باز کنید.</div>";
+        frame.srcdoc = "<div style='font-family:Vazirmatn,sans-serif;padding:24px;color:#555;direction:rtl'>هنوز فایل HTML (مثل index.html) ساخته نشده است. به محض تولید فایل HTML توسط ایجنت‌ها، پیش‌نمایش زنده اینجا نمایش داده می‌شود.</div>";
       }
     }
 
@@ -1604,6 +1728,7 @@ print("Hello from Cursor Multi-Agent Studio!")
         if (!data.stdout && !data.stderr) block += `<span class="term-muted">(خروجی خالی)</span>\n`;
         block += "\n";
         appendTerminal(targetTab, block);
+        refreshWorkspaceFiles(false);
       } catch (err) {
         badge.className = "exit-badge err";
         badge.textContent = "ERROR";
@@ -2029,12 +2154,23 @@ print("Hello from Cursor Multi-Agent Studio!")
     function handleTeamEvent(ev, data) {
       if (ev === "session") {
         state.runId = data.run_id;
+        if (!state.projectDir) {
+          state.files = [];
+          state.fileCache = {};
+          state.activeFile = "scratch.py";
+          state.dirty = false;
+          renderFileTree();
+          updatePreviewTabBadge();
+        }
         $("zipBtn").disabled = false;
         $("statusRunId").textContent = `Run: ${data.run_id}`;
         $("statusWorkspace").textContent = `فضای کاری: ${data.workspace}`;
       } else if (ev === "start") {
         const loopNote = data.enable_loop === false ? "تک‌مرحله‌ای (لوپ غیرفعال)" : `حداکثر ${data.max_rounds} دور`;
         addChatMessage("system", `🚀 شروع ماموریت (${loopNote})`, data.goal || "");
+        if (Array.isArray(data.loaded_files) && data.loaded_files.length) {
+          syncLiveFiles(null, data.loaded_files, true);
+        }
       } else if (ev === "agent_thinking") {
         const targetId = data.agent_id || data.role;
         setActiveAgent(targetId, `دور ${data.round || 1}...`);
@@ -2048,26 +2184,44 @@ print("Hello from Cursor Multi-Agent Studio!")
         if (role === "security") {
           appendTerminal("security", `<span class="term-cmd">[Security Round ${data.round || 1}]</span>\n${escapeHtml(data.content || "")}\n\n`);
         }
-        if (role === "coder" || (Array.isArray(meta.written) && meta.written.length)) {
-          refreshWorkspaceFiles();
+        if (data.files && typeof data.files === "object" && Object.keys(data.files).length) {
+          syncLiveFiles(data.files, Array.isArray(metaFiles) ? metaFiles : [], true);
+          const htmlList = Array.isArray(data.html_files) ? data.html_files : Object.keys(data.files).filter((k) => k.toLowerCase().endsWith(".html"));
+          if (htmlList.length && state.editorMode === "preview") {
+            updatePreview();
+          }
+        } else if (role === "coder" || (Array.isArray(meta.written) && meta.written.length)) {
+          refreshWorkspaceFiles(true);
         }
       } else if (ev === "test_result" || ev === "pytest" || ev === "tests_result") {
         const ok = !!data.passed || data.exit_code === 0;
         const txt = data.output || data.stdout || JSON.stringify(data);
         appendTerminal("pytest", `<span class="${ok ? "term-ok" : "term-err"}">[Pytest ${ok ? "PASS" : "FAIL"}]</span>\n${escapeHtml(txt)}\n\n`);
+        if (Array.isArray(data.disk_files) && data.disk_files.length) {
+          syncLiveFiles(null, data.disk_files, true);
+        }
+        refreshWorkspaceFiles(true);
       } else if (ev === "files_written") {
-        refreshWorkspaceFiles();
+        refreshWorkspaceFiles(true);
       } else if (ev === "complete" || ev === "done") {
         resetAgentStates();
-        refreshWorkspaceFiles();
+        if (data.files || data.disk_files) {
+          syncLiveFiles(data.files || null, data.disk_files || [], true);
+        }
+        refreshWorkspaceFiles(true);
+        const htmlList = Array.isArray(data.html_files) ? data.html_files : [];
+        if (htmlList.length) {
+          updatePreview();
+        }
         const summary = data.summary || `پایان در ${data.rounds || 1} دور | تایید: ${data.approved ? "✅" : "⚠️"} | تست‌ها: ${data.tests_passed ? "✅" : "⚠️"}`;
-        addChatMessage("system", "✅ پایان اجرا", summary);
+        addChatMessage("system", "✅ پایان اجرا", summary, htmlList);
       } else if (ev === "stopped") {
         resetAgentStates();
-        refreshWorkspaceFiles();
+        refreshWorkspaceFiles(true);
         addChatMessage("system", "⏹ متوقف شد", data.message || "اجرا توسط کاربر متوقف شد.");
       } else if (ev === "error") {
         resetAgentStates();
+        refreshWorkspaceFiles(true);
         addChatMessage("security", "❌ خطا", data.message || "خطای غیرمنتظره");
       }
     }
