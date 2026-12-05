@@ -73,8 +73,8 @@
    git clone https://github.com/alipyth/Multi_Agent_Team.git
    cd Multi_Agent_Team
    ```
-2. Double-click **`run.bat`** (or run it from terminal).
-   - It automatically checks Python, installs missing packages from `requirements.txt`, starts the server on `http://127.0.0.1:8020`, and opens the studio in your browser!
+2. Double-click **`run.bat`** or **`start_all.bat`** (or run it from terminal).
+   - It automatically checks Python, installs missing packages from `requirements.txt`, auto-installs and starts **[CLI_to_API](https://github.com/alipyth/CLI_to_API)** on port `8787`, starts the studio on `http://127.0.0.1:8020`, and opens your browser!
 
 ---
 

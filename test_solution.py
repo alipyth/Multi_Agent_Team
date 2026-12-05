@@ -145,6 +145,7 @@ def test_start_all_bat_uses_new_port_and_localhost_binding() -> None:
     assert bat_path.exists()
     content = bat_path.read_text(encoding="utf-8")
     assert "cli2api" in content
+    assert "github.com/alipyth/CLI_to_API" in content
     assert "8787" in content
     assert ':8787 " | findstr "LISTENING"' in content
     assert "uvicorn server:app --host 127.0.0.1 --port 8020" in content
