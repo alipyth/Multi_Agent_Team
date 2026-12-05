@@ -4,6 +4,7 @@ chcp 65001 >nul
 title Cursor Multi-Agent Studio (CLI_to_API + FastAPI + Web UI)
 
 set "PATH=%LOCALAPPDATA%\agy\bin;%PATH%"
+set "CLI2API_TIMEOUT=3600"
 set "ROOT_DIR=%~dp0"
 set "CLI2API_ZIP=https://github.com/alipyth/CLI_to_API/archive/refs/heads/main.zip"
 cd /d "%ROOT_DIR%"

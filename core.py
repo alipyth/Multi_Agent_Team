@@ -370,6 +370,8 @@ def call_llm_json(
     }
     if provider != "llamacpp":
         payload["response_format"] = {"type": "json_object"}
+    if provider == "cli2api":
+        payload["timeout"] = 3600
 
     client = httpx.Client(timeout=timeout)
     if active_clients is not None:

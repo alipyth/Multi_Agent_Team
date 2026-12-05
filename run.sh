@@ -20,6 +20,8 @@ if ! "$PYTHON_BIN" -c "import cli2api" >/dev/null 2>&1; then
     || "$PYTHON_BIN" -m pip install "git+https://github.com/alipyth/CLI_to_API.git"
 fi
 
+export CLI2API_TIMEOUT="${CLI2API_TIMEOUT:-3600}"
+
 if ! "$PYTHON_BIN" -c "import socket; s=socket.socket(); exit(0 if s.connect_ex(('127.0.0.1', 8787))==0 else 1)" >/dev/null 2>&1; then
   echo "Starting CLI_to_API on http://127.0.0.1:8787 ..."
   "$PYTHON_BIN" -m cli2api serve --port 8787 &
