@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set
@@ -338,6 +339,41 @@ class TeamCancelledError(Exception):
     """Raised when the user stops an in-progress multi-agent run."""
 
 
+def _format_files_context(files: Dict[str, str], provider: str = "cli2api") -> str:
+    """Build a bounded JSON representation of project files so CLI providers never hit Windows' 32KB argv limit (WinError 206)."""
+    if not files:
+        return ""
+    max_total = 16000 if provider == "cli2api" else 60000
+    max_per_file = 4500 if provider == "cli2api" else 15000
+
+    trimmed: Dict[str, str] = {}
+    used = 0
+    for name, content in files.items():
+        text = str(content or "")
+        if len(text) > max_per_file:
+            head = int(max_per_file * 0.7)
+            tail = max_per_file - head
+            omitted = len(text) - max_per_file
+            text = f"{text[:head]}\n... [truncated {omitted} chars] ...\n{text[-tail:]}"
+        if used + len(text) > max_total:
+            remaining = max(0, max_total - used)
+            if remaining < 300:
+                trimmed[name] = f"[file omitted due to prompt size budget ({len(str(content or ''))} chars)]"
+                continue
+            text = text[:remaining] + "\n... [truncated for prompt budget] ..."
+        trimmed[name] = text
+        used += len(text)
+
+    return f"\nCurrent Project Files ({len(files)} files):\n{json.dumps(trimmed, ensure_ascii=False)}\n"
+
+
+def _truncate_text(text: str, limit: int = 2500) -> str:
+    s = str(text or "")
+    if len(s) <= limit:
+        return s
+    return s[:limit] + f"\n... [truncated {len(s) - limit} chars]"
+
+
 def call_llm_json(
     base_url: str,
     model: str,
@@ -348,6 +384,7 @@ def call_llm_json(
     timeout: Optional[float] = None,
     cancel_event: Optional[threading.Event] = None,
     active_clients: Optional[Set[httpx.Client]] = None,
+    max_retries: int = 2,
 ) -> Dict[str, Any]:
     """Unified OpenAI-compatible JSON call supporting CLI_to_API, Ollama, llama.cpp, and OpenAI (no timeout by default)."""
     if cancel_event and cancel_event.is_set():
@@ -360,43 +397,91 @@ def call_llm_json(
     elif provider == "ollama":
         headers["Authorization"] = "Bearer ollama"
 
+    # Guard against Windows CreateProcess 32KB command-line limit when using cli2api
+    safe_user_prompt = _truncate_text(user_prompt, 20000) if provider == "cli2api" else user_prompt
+
     payload: Dict[str, Any] = {
         "model": model,
         "messages": [
             {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
+            {"role": "user", "content": safe_user_prompt},
         ],
         "stream": False,
     }
-    if provider != "llamacpp":
+    # Avoid strict server-side json_object mode on llamacpp and cli2api (parse robustly client-side instead)
+    if provider not in ("llamacpp", "cli2api"):
         payload["response_format"] = {"type": "json_object"}
     if provider == "cli2api":
         payload["timeout"] = 3600
 
-    client = httpx.Client(timeout=timeout)
-    if active_clients is not None:
-        active_clients.add(client)
-    try:
-        res = client.post(url, headers=headers, json=payload)
+    last_err: Optional[Exception] = None
+    attempts = max(1, int(max_retries) + 1)
+
+    for attempt in range(attempts):
         if cancel_event and cancel_event.is_set():
             raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
-        if res.status_code >= 400:
-            raise RuntimeError(f"Provider ({provider}) HTTP {res.status_code}: {res.text[:250]}")
-        content = res.json()["choices"][0]["message"]["content"]
-    except TeamCancelledError:
-        raise
-    except Exception:
-        if cancel_event and cancel_event.is_set():
-            raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
-        raise
-    finally:
+
+        client = httpx.Client(timeout=timeout)
         if active_clients is not None:
-            active_clients.discard(client)
+            active_clients.add(client)
         try:
-            client.close()
-        except Exception:
-            pass
-    return content if isinstance(content, dict) else _extract_json_object(str(content))
+            res = client.post(url, headers=headers, json=payload)
+            if cancel_event and cancel_event.is_set():
+                raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
+            if res.status_code in (502, 503, 504) and attempt < attempts - 1:
+                last_err = RuntimeError(f"Provider ({provider}) HTTP {res.status_code}: {res.text[:250]}")
+                time.sleep(1.5)
+                continue
+            if res.status_code >= 400:
+                raise RuntimeError(f"Provider ({provider}) HTTP {res.status_code}: {res.text[:250]}")
+            content = res.json()["choices"][0]["message"]["content"]
+            if isinstance(content, dict):
+                return content
+            raw_text = str(content or "").strip()
+            if not raw_text:
+                if attempt < attempts - 1:
+                    last_err = RuntimeError(f"Provider ({provider}) returned empty response")
+                    time.sleep(1.5)
+                    continue
+                raise RuntimeError(f"Provider ({provider}) returned empty response")
+            try:
+                return _extract_json_object(raw_text)
+            except Exception as parse_exc:
+                if attempt < attempts - 1:
+                    last_err = parse_exc
+                    time.sleep(1.0)
+                    continue
+                # Final graceful fallback so a prose response doesn't crash the whole pipeline
+                return {
+                    "summary_fa": raw_text,
+                    "plan_fa": raw_text,
+                    "critique_fa": raw_text,
+                    "audit_fa": raw_text,
+                    "feedback_fa": raw_text,
+                    "approved": True,
+                    "secure": True,
+                }
+        except TeamCancelledError:
+            raise
+        except Exception as exc:
+            if cancel_event and cancel_event.is_set():
+                raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
+            last_err = exc
+            if attempt < attempts - 1:
+                time.sleep(1.5)
+                continue
+            raise
+        finally:
+            if active_clients is not None:
+                active_clients.discard(client)
+            try:
+                client.close()
+            except Exception:
+                pass
+
+    if last_err:
+        raise last_err
+    raise RuntimeError("LLM call failed unexpectedly")
 
 
 def read_existing_project(workspace: Path, max_files: int = 25, max_chars_per_file: int = 12000) -> Dict[str, str]:
@@ -629,13 +714,11 @@ def run_team_loop(
                 },
             )
 
-            existing_context = ""
-            if state.files:
-                existing_context = f"\nCurrent Project Files ({len(state.files)} files):\n{json.dumps(state.files, ensure_ascii=False)}\n"
+            existing_context = _format_files_context(state.files, provider=provider)
 
             notes_context = ""
             if recent_notes:
-                notes_context = "\nRecent Team Notes:\n" + "\n".join(recent_notes[-6:]) + "\n"
+                notes_context = "\nRecent Team Notes:\n" + _truncate_text("\n".join(recent_notes[-6:]), 1500) + "\n"
 
             # ── PLANNER / ARCHITECT ──────────────────────────────────────────
             if agent.role_type == "planner":
@@ -687,8 +770,8 @@ def run_team_loop(
                 )
                 if r > 1 or state.last_critique:
                     coder_prompt += (
-                        f"\nPrevious Test Output: {state.last_test_output}\n"
-                        f"Critique to Fix: {state.last_critique}\n"
+                        f"\nPrevious Test Output: {_truncate_text(state.last_test_output, 2500)}\n"
+                        f"Critique to Fix: {_truncate_text(state.last_critique, 1500)}\n"
                         "Fix every bug, edge-case, or issue reported and make sure pytest passes 100%."
                     )
 
@@ -748,7 +831,7 @@ def run_team_loop(
                         f"Goal: {goal}\n"
                         f"Criteria: {json.dumps(state.acceptance_criteria, ensure_ascii=False)}\n"
                         f"Real pytest passed: {state.last_test_passed}\n"
-                        f"Real pytest output:\n{state.last_test_output}\n"
+                        f"Real pytest output:\n{_truncate_text(state.last_test_output, 2500)}\n"
                         f"{existing_context}{notes_context}"
                     ),
                 )

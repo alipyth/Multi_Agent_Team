@@ -271,3 +271,12 @@ def test_no_llm_timeout_and_stop_endpoint(tmp_path: Path) -> None:
     html = client.get("/").text
     assert "stopTeamBtn" in html
     assert "/stop" in html
+
+
+def test_cli2api_prompt_budget_prevents_winerror_206() -> None:
+    import core
+
+    huge_files = {f"file_{i}.html": ("<div>" + ("x" * 20000) + "</div>") for i in range(5)}
+    ctx = core._format_files_context(huge_files, provider="cli2api")
+    assert len(ctx) < 22000
+    assert "truncated" in ctx or "omitted" in ctx
