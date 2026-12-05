@@ -278,5 +278,26 @@ def test_cli2api_prompt_budget_prevents_winerror_206() -> None:
 
     huge_files = {f"file_{i}.html": ("<div>" + ("x" * 20000) + "</div>") for i in range(5)}
     ctx = core._format_files_context(huge_files, provider="cli2api")
-    assert len(ctx) < 22000
+    assert len(ctx) < 12000
     assert "truncated" in ctx or "omitted" in ctx
+
+
+def test_mid_run_empty_response_degrades_gracefully(monkeypatch, tmp_path: Path) -> None:
+    import core
+
+    calls = {"n": 0}
+
+    def fake_llm_json(base_url, model, system_prompt, user_prompt, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {"plan_fa": "طرح اولیه", "files": [], "criteria": ["ok"]}
+        raise RuntimeError("Provider (cli2api) returned empty response")
+
+    monkeypatch.setattr(core, "call_llm_json", fake_llm_json)
+    agents = [
+        {"id": "a1", "name": "معمار", "icon": "🏗️", "role_type": "planner", "model": "m1", "system_prompt": "plan", "enabled": True, "run_once": True},
+        {"id": "a2", "name": "ایجنت سفارشی", "icon": "🤖", "role_type": "custom", "model": "m2", "system_prompt": "custom", "enabled": True, "run_once": False},
+    ]
+    st = core.run_team_loop(goal="test resilience", workspace=tmp_path / "res_ws", max_rounds=2, enable_loop=False, agents=agents)
+    assert len(st.history) == 2
+    assert "پاسخ خالی" in st.history[1].content

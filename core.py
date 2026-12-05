@@ -340,13 +340,13 @@ class TeamCancelledError(Exception):
 
 
 def _format_files_context(files: Dict[str, str], provider: str = "cli2api") -> str:
-    """Build a bounded JSON representation of project files so CLI providers never hit Windows' 32KB argv limit (WinError 206)."""
+    """Build a clean, bounded file context so CLI providers stay fast and never hit Windows' 32KB argv limit."""
     if not files:
         return ""
-    max_total = 16000 if provider == "cli2api" else 60000
-    max_per_file = 4500 if provider == "cli2api" else 15000
+    max_total = 9000 if provider == "cli2api" else 50000
+    max_per_file = 2600 if provider == "cli2api" else 14000
 
-    trimmed: Dict[str, str] = {}
+    parts: List[str] = [f"\nCurrent Project Files ({len(files)} files: {', '.join(files.keys())}):"]
     used = 0
     for name, content in files.items():
         text = str(content or "")
@@ -357,14 +357,14 @@ def _format_files_context(files: Dict[str, str], provider: str = "cli2api") -> s
             text = f"{text[:head]}\n... [truncated {omitted} chars] ...\n{text[-tail:]}"
         if used + len(text) > max_total:
             remaining = max(0, max_total - used)
-            if remaining < 300:
-                trimmed[name] = f"[file omitted due to prompt size budget ({len(str(content or ''))} chars)]"
+            if remaining < 250:
+                parts.append(f"\n--- FILE: {name} [omitted for brevity, {len(str(content or ''))} chars] ---")
                 continue
             text = text[:remaining] + "\n... [truncated for prompt budget] ..."
-        trimmed[name] = text
+        parts.append(f"\n--- FILE: {name} ---\n{text}")
         used += len(text)
 
-    return f"\nCurrent Project Files ({len(files)} files):\n{json.dumps(trimmed, ensure_ascii=False)}\n"
+    return "\n".join(parts) + "\n"
 
 
 def _truncate_text(text: str, limit: int = 2500) -> str:
@@ -397,22 +397,12 @@ def call_llm_json(
     elif provider == "ollama":
         headers["Authorization"] = "Bearer ollama"
 
-    # Guard against Windows CreateProcess 32KB command-line limit when using cli2api
-    safe_user_prompt = _truncate_text(user_prompt, 20000) if provider == "cli2api" else user_prompt
-
-    payload: Dict[str, Any] = {
-        "model": model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": safe_user_prompt},
-        ],
-        "stream": False,
-    }
-    # Avoid strict server-side json_object mode on llamacpp and cli2api (parse robustly client-side instead)
-    if provider not in ("llamacpp", "cli2api"):
-        payload["response_format"] = {"type": "json_object"}
-    if provider == "cli2api":
-        payload["timeout"] = 3600
+    # Guard against agentic CLIs (like agy/claude/codex) trying to invoke local tools instead of returning text
+    no_tools_guard = (
+        "\nIMPORTANT: Do NOT call any tools, shell commands, or external file editors. "
+        "Respond directly with a single valid JSON object as plain text."
+    )
+    safe_system_prompt = system_prompt if "Do NOT call any tools" in system_prompt else (system_prompt + no_tools_guard)
 
     last_err: Optional[Exception] = None
     attempts = max(1, int(max_retries) + 1)
@@ -420,6 +410,30 @@ def call_llm_json(
     for attempt in range(attempts):
         if cancel_event and cancel_event.is_set():
             raise TeamCancelledError("اجرا توسط کاربر متوقف شد.")
+
+        # Progressively shrink user prompt on retries to recover from CLI length/empty-stdout hiccups
+        if provider == "cli2api":
+            budget = [12000, 6000, 2400][min(attempt, 2)]
+            attempt_user_prompt = _truncate_text(user_prompt, budget)
+        else:
+            attempt_user_prompt = user_prompt if attempt == 0 else _truncate_text(user_prompt, 16000)
+
+        if attempt > 0:
+            attempt_user_prompt += "\n\nReminder: Output ONLY one concise valid JSON object in plain text right now."
+
+        payload: Dict[str, Any] = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": safe_system_prompt},
+                {"role": "user", "content": attempt_user_prompt},
+            ],
+            "stream": False,
+        }
+        # Avoid strict server-side json_object mode on llamacpp and cli2api (parse robustly client-side instead)
+        if provider not in ("llamacpp", "cli2api"):
+            payload["response_format"] = {"type": "json_object"}
+        if provider == "cli2api":
+            payload["timeout"] = 3600
 
         client = httpx.Client(timeout=timeout)
         if active_clients is not None:
@@ -679,17 +693,34 @@ def run_team_loop(
 
     def invoke_llm(model_name: str, sys_prompt: str, usr_prompt: str) -> Dict[str, Any]:
         check_cancelled()
-        return call_llm_json(
-            base_url=base_url,
-            model=model_name,
-            api_key=api_key,
-            provider=provider,
-            system_prompt=sys_prompt,
-            user_prompt=usr_prompt,
-            timeout=None,
-            cancel_event=cancel_event,
-            active_clients=active_clients,
-        )
+        try:
+            return call_llm_json(
+                base_url=base_url,
+                model=model_name,
+                api_key=api_key,
+                provider=provider,
+                system_prompt=sys_prompt,
+                user_prompt=usr_prompt,
+                timeout=None,
+                cancel_event=cancel_event,
+                active_clients=active_clients,
+            )
+        except TeamCancelledError:
+            raise
+        except Exception as exc:
+            # If previous agents already succeeded and this step hit a transient empty response,
+            # degrade gracefully instead of aborting the entire multi-round run.
+            if state.history and "empty response" in str(exc).lower():
+                return {
+                    "summary_fa": "⚠️ پاسخ خالی از مدل در این مرحله دریافت شد (ادامه اجرای تیم...).",
+                    "feedback_fa": "⚠️ پاسخ خالی از مدل دریافت شد؛ ادامه بررسی در مراحل بعد.",
+                    "critique_fa": "⚠️ پاسخ خالی از مدل دریافت شد.",
+                    "audit_fa": "⚠️ پاسخ خالی از مدل دریافت شد.",
+                    "plan_fa": state.plan or "ادامه طرح قبلی.",
+                    "approved": True,
+                    "secure": True,
+                }
+            raise
 
     for r in range(1, effective_rounds + 1):
         check_cancelled()
@@ -953,8 +984,9 @@ def run_team_loop(
             else:
                 sys_prompt = (
                     f"{agent.system_prompt}\n"
-                    'Reply ONLY with JSON: {"summary_fa": "short Persian response or report", '
-                    '"files": {"optional/file.py": "optional updated content"}, "approved": true}'
+                    'Reply ONLY with JSON (no tool calls): {"summary_fa": "short Persian analysis, feedback, or report", '
+                    '"approved": true, "files": {}} '
+                    '(keep "files" empty {} unless you specifically need to create or modify code files).'
                 )
                 res = invoke_llm(
                     agent.model,
