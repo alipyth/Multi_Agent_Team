@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cursor Multi-Agent Studio | استودیو تیم چندایجنتی هوش مصنوعی</title>
+  <title>Multi-Agent Studio | استودیو هوشمند تیم ایجنت‌ها</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -19,57 +19,71 @@
   </script>
   <style>
     :root {
-      --bg-app: #141416;
-      --bg-titlebar: #18181b;
-      --bg-sidebar: #18181b;
-      --bg-editor: #1e1e22;
-      --bg-panel: #1a1a1f;
-      --bg-elevated: #24242b;
-      --bg-hover: #2c2c35;
-      --bg-input: #111114;
-      --bg-terminal: #101013;
-      --border: #2c2c34;
-      --border-strong: #3e3e4a;
-      --text-primary: #ececf1;
-      --text-secondary: #a1a1aa;
-      --text-muted: #71717a;
-      --accent: #3b82f6;
-      --accent-soft: rgba(59, 130, 246, 0.16);
-      --purple: #8b5cf6;
+      --bg-app: #090b10;
+      --bg-titlebar: #0e1118;
+      --bg-sidebar: #0e1118;
+      --bg-editor: #121621;
+      --bg-panel: #0f131c;
+      --bg-elevated: #171c29;
+      --bg-card: rgba(25, 31, 46, 0.78);
+      --bg-hover: #21283b;
+      --bg-input: #0a0d14;
+      --bg-terminal: #090b11;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #6366f1;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --purple: #a855f7;
       --cyan: #38bdf8;
       --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
       --amber: #f59e0b;
-      --red: #ef4444;
-      --gutter-bg: #18181c;
-      --gutter-text: #5a5a68;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.15);
+      --gutter-bg: #0e121b;
+      --gutter-text: #475569;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+      --glow-accent: 0 0 24px rgba(99, 102, 241, 0.28);
+      --glass-grad: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(56, 189, 248, 0.08));
     }
 
     [data-theme="light"] {
-      --bg-app: #f3f4f6;
+      --bg-app: #f1f5f9;
       --bg-titlebar: #ffffff;
-      --bg-sidebar: #f8f9fb;
+      --bg-sidebar: #f8fafc;
       --bg-editor: #ffffff;
-      --bg-panel: #f8f9fb;
-      --bg-elevated: #eef0f4;
-      --bg-hover: #e5e7eb;
+      --bg-panel: #f8fafc;
+      --bg-elevated: #eef2f8;
+      --bg-card: #ffffff;
+      --bg-hover: #e2e8f0;
       --bg-input: #ffffff;
-      --bg-terminal: #f4f5f7;
-      --border: #e2e4e9;
-      --border-strong: #cbd5e1;
-      --text-primary: #18181b;
-      --text-secondary: #52525b;
-      --text-muted: #71717a;
-      --accent: #2563eb;
-      --accent-soft: rgba(37, 99, 235, 0.1);
+      --bg-terminal: #f4f6fa;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-2: #0284c7;
+      --accent-soft: rgba(79, 70, 229, 0.1);
       --purple: #7c3aed;
       --cyan: #0284c7;
       --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
       --amber: #d97706;
-      --red: #dc2626;
-      --gutter-bg: #f8f9fb;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --gutter-bg: #f8fafc;
       --gutter-text: #94a3b8;
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      --glow-accent: 0 0 20px rgba(79, 70, 229, 0.18);
+      --glass-grad: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(2, 132, 199, 0.06));
     }
 
     * { box-sizing: border-box; }
@@ -82,31 +96,57 @@
       font-family: "Vazirmatn", system-ui, -apple-system, Tahoma, sans-serif;
       font-size: 13px;
       overflow: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.35; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    @keyframes shimmerBorder {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes slideInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
     .app-shell {
       display: flex;
       flex-direction: column;
       height: 100vh;
       width: 100vw;
+      background:
+        radial-gradient(900px 260px at 50% -80px, rgba(99, 102, 241, 0.14), transparent 70%),
+        var(--bg-app);
     }
 
-    /* Top Cursor-style Titlebar */
+    /* Top Antigravity-Inspired Titlebar */
     .titlebar {
-      height: 46px;
-      min-height: 46px;
+      height: 50px;
+      min-height: 50px;
       background: var(--bg-titlebar);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 0 12px;
+      padding: 0 14px;
       z-index: 30;
     }
     .titlebar-group {
@@ -118,26 +158,110 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       white-space: nowrap;
     }
     .brand-logo {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan), var(--purple));
+      background-size: 200% 200%;
+      animation: shimmerBorder 6s ease infinite;
       display: grid;
       place-items: center;
       color: #fff;
       font-weight: 800;
-      font-size: 13px;
+      font-size: 14px;
+      box-shadow: var(--glow-accent);
       flex-shrink: 0;
     }
     .brand-title {
       font-weight: 800;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       letter-spacing: -0.01em;
     }
+    .brand-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    /* Center Live Mission Status Pill (Antigravity Focus Pill) */
+    .mission-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      max-width: 480px;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+    .mission-pill.state-running {
+      background: var(--glass-grad);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--text-primary);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.16);
+    }
+    .mission-pill.state-done {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--green);
+    }
+    .mission-pill.state-stopped {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+    .mission-pill.state-error {
+      background: var(--red-soft);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: var(--red);
+    }
+    .mission-pill-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mission-timer {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.22);
+      color: var(--cyan);
+      display: none;
+    }
+    [data-theme="light"] .mission-timer {
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .mission-pill.state-running .mission-timer { display: inline-block; }
+
+    .status-orb {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .mission-pill.state-running .status-orb {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulseOrb 1.2s ease-in-out infinite;
+    }
+    .mission-pill.state-done .status-orb { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .mission-pill.state-stopped .status-orb { background: var(--amber); }
+    .mission-pill.state-error .status-orb { background: var(--red); }
+
     .conn-pill {
       display: inline-flex;
       align-items: center;
@@ -146,10 +270,12 @@
       border-radius: 999px;
       background: var(--bg-elevated);
       border: 1px solid var(--border);
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--text-secondary);
       white-space: nowrap;
+      cursor: pointer;
     }
+    .conn-pill:hover { border-color: var(--border-strong); color: var(--text-primary); }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
     .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
 
@@ -158,13 +284,16 @@
       color: var(--text-primary);
       background: var(--bg-input);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 8px;
+      border-radius: 8px;
+      padding: 5px 9px;
       font-size: 0.78rem;
       outline: none;
-      transition: border-color 0.15s, background 0.15s;
+      transition: border-color 0.16s, background 0.16s, box-shadow 0.16s, transform 0.12s;
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
     button {
       cursor: pointer;
       background: var(--bg-elevated);
@@ -176,60 +305,48 @@
       white-space: nowrap;
     }
     button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    button:active:not(:disabled) { transform: scale(0.98); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary {
       background: linear-gradient(135deg, var(--accent), var(--purple));
       border: none;
       color: #fff;
-      padding: 6px 14px;
+      padding: 7px 15px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
     }
-    button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+    button.primary:hover:not(:disabled) { filter: brightness(1.09); box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4); }
     button.run-btn {
-      background: var(--green);
+      background: linear-gradient(135deg, var(--green), #0d9488);
       border: none;
       color: #fff;
-      padding: 5px 11px;
+      padding: 5px 12px;
     }
     button.run-btn:hover:not(:disabled) { filter: brightness(1.08); }
     button.stop-btn {
-      background: var(--red);
+      background: linear-gradient(135deg, var(--red), #e11d48);
       border: none;
       color: #fff;
-      padding: 6px 12px;
+      padding: 7px 13px;
+      box-shadow: 0 4px 14px rgba(244, 63, 94, 0.3);
     }
-    button.stop-btn:hover:not(:disabled) { filter: brightness(1.1); }
-    .composer-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    button.icon-btn { padding: 5px 8px; }
-    a.nav-link {
-      text-decoration: none;
-      color: var(--text-secondary);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 9px;
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-    a.nav-link:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    button.stop-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    button.icon-btn { padding: 5px 9px; }
 
-    /* Secondary Connection & Project Strip */
+    /* Secondary Connection & Project Strip (Collapsible) */
     .subbar {
       background: var(--bg-sidebar);
       border-bottom: 1px solid var(--border);
-      padding: 6px 12px;
+      padding: 7px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
     }
+    .subbar.hidden { display: none; }
     .subbar .field {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
     .subbar label { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
     .ltr-input { direction: ltr; text-align: left; font-family: "JetBrains Mono", Consolas, monospace; font-size: 0.75rem; }
@@ -238,12 +355,12 @@
     .key-input { width: 140px; }
     .folder-status { font-size: 0.74rem; color: var(--text-secondary); }
 
-    /* 3-Pane Cursor IDE Workbench */
+    /* 3-Pane Antigravity Workbench */
     .workbench {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: 235px 1fr 390px;
+      grid-template-columns: 240px 1fr 435px;
       background: var(--bg-app);
     }
 
@@ -256,67 +373,82 @@
       min-height: 0;
     }
     .pane-header {
-      height: 36px;
-      min-height: 36px;
-      padding: 0 10px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.75rem;
+      font-size: 0.77rem;
       font-weight: 700;
       color: var(--text-secondary);
-      letter-spacing: 0.02em;
     }
     .badge-count {
-      background: var(--bg-elevated);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid rgba(99, 102, 241, 0.25);
       border-radius: 999px;
-      padding: 1px 7px;
+      padding: 1px 8px;
       font-size: 0.7rem;
+      font-family: "JetBrains Mono", Consolas, monospace;
     }
-    .explorer-search { padding: 8px; border-bottom: 1px solid var(--border); }
-    .explorer-search input { width: 100%; }
+    .explorer-search { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    .explorer-search input { width: 100%; border-radius: 8px; }
     .file-tree {
       flex: 1;
       overflow-y: auto;
-      padding: 6px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
     }
     .file-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 6px 8px;
-      border-radius: 6px;
+      padding: 7px 9px;
+      border-radius: 8px;
       cursor: pointer;
       color: var(--text-secondary);
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: 0.76rem;
       direction: ltr;
       text-align: left;
+      border: 1px solid transparent;
+      transition: all 0.15s;
     }
     .file-item:hover { background: var(--bg-hover); color: var(--text-primary); }
-    .file-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-    .file-name-wrap { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .file-name-wrap { display: flex; align-items: center; gap: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-fresh-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      flex-shrink: 0;
+    }
     .file-quick-run {
       opacity: 0;
-      padding: 2px 5px;
+      padding: 2px 6px;
       font-size: 0.68rem;
-      border-radius: 4px;
+      border-radius: 5px;
       background: var(--bg-elevated);
     }
     .file-item:hover .file-quick-run { opacity: 1; }
     .empty-state {
-      padding: 20px 12px;
+      padding: 28px 14px;
       text-align: center;
       color: var(--text-muted);
       font-size: 0.78rem;
-      line-height: 1.7;
+      line-height: 1.8;
     }
 
     /* Pane 2: Center Editor + Bottom Terminal */
@@ -328,37 +460,59 @@
       background: var(--bg-editor);
     }
     .editor-tabs {
-      height: 36px;
-      min-height: 36px;
+      height: 40px;
+      min-height: 40px;
       background: var(--bg-sidebar);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 8px;
+      padding: 0 10px;
       gap: 8px;
     }
-    .tabs-left { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+    .tabs-left { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
     .tab-btn {
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-secondary);
-      padding: 4px 10px;
+      padding: 5px 11px;
       font-size: 0.76rem;
-      border-radius: 5px;
+      border-radius: 7px;
     }
     .tab-btn.active {
       background: var(--bg-editor);
       color: var(--text-primary);
       border-color: var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    }
+    .tab-btn.has-html {
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.08);
     }
     .active-file-label {
       font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--text-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
       direction: ltr;
-      padding: 0 6px;
+      padding: 3px 8px;
     }
+    .exec-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .exec-pill.visible { display: inline-flex; }
+    .exec-pill.running { background: var(--accent-soft); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .exec-pill.ok { background: var(--green-soft); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .exec-pill.err { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244, 63, 94, 0.35); }
     .editor-actions { display: flex; align-items: center; gap: 6px; }
 
     .editor-body {
@@ -377,16 +531,17 @@
       background: var(--bg-editor);
     }
     .line-numbers {
-      width: 46px;
-      min-width: 46px;
+      width: 48px;
+      min-width: 48px;
       background: var(--gutter-bg);
       color: var(--gutter-text);
       border-right: 1px solid var(--border);
-      padding: 12px 8px 12px 4px;
+      padding: 14px 8px 14px 4px;
       text-align: right;
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.65;
+      white-space: pre;
       user-select: none;
       overflow: hidden;
     }
@@ -397,24 +552,38 @@
       border: none;
       border-radius: 0;
       resize: none;
-      padding: 12px 14px;
+      padding: 14px 16px;
       background: var(--bg-editor);
       color: var(--text-primary);
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.65;
       tab-size: 4;
       direction: ltr;
       text-align: left;
       white-space: pre;
       overflow: auto;
+      box-shadow: none;
     }
+    #codeEditor:focus { box-shadow: none; }
     #previewWrap {
       flex: 1;
       display: none;
-      background: #ffffff;
+      flex-direction: column;
+      background: var(--bg-sidebar);
+    }
+    .preview-toolbar {
+      height: 34px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
     }
     #previewFrame {
+      flex: 1;
       width: 100%;
       height: 100%;
       border: none;
@@ -424,17 +593,17 @@
     /* Integrated Terminal Panel */
     .terminal-pane {
       height: 215px;
-      min-height: 36px;
+      min-height: 38px;
       background: var(--bg-terminal);
       border-top: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      transition: height 0.15s ease;
+      transition: height 0.18s ease;
     }
-    .terminal-pane.collapsed { height: 36px; }
+    .terminal-pane.collapsed { height: 38px; }
     .terminal-header {
-      height: 36px;
-      min-height: 36px;
+      height: 38px;
+      min-height: 38px;
       background: var(--bg-sidebar);
       border-bottom: 1px solid var(--border);
       padding: 0 10px;
@@ -449,29 +618,29 @@
       border: none;
       color: var(--text-muted);
       font-size: 0.75rem;
-      padding: 4px 8px;
+      padding: 5px 9px;
       border-bottom: 2px solid transparent;
       border-radius: 0;
     }
     .term-tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
     .term-meta { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; }
     .exit-badge {
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: 0.7rem;
       background: var(--bg-elevated);
       color: var(--text-secondary);
     }
-    .exit-badge.ok { background: rgba(16, 185, 129, 0.16); color: var(--green); }
-    .exit-badge.err { background: rgba(239, 68, 68, 0.16); color: var(--red); }
+    .exit-badge.ok { background: var(--green-soft); color: var(--green); }
+    .exit-badge.err { background: var(--red-soft); color: var(--red); }
     .terminal-output {
       flex: 1;
       overflow-y: auto;
-      padding: 10px 12px;
+      padding: 10px 14px;
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: 12px;
-      line-height: 1.55;
+      line-height: 1.58;
       direction: ltr;
       text-align: left;
       white-space: pre-wrap;
@@ -484,7 +653,7 @@
     .term-muted { color: var(--text-muted); }
     .terminal-input-bar {
       border-top: 1px solid var(--border);
-      padding: 5px 10px;
+      padding: 6px 10px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -492,7 +661,7 @@
     }
     .terminal-input-bar input { flex: 1; }
 
-    /* Pane 3: Cursor AI Chat & Agents */
+    /* Pane 3: Antigravity-Style Mission Control & Agents Chat */
     .chat-pane {
       background: var(--bg-panel);
       border-right: 1px solid var(--border);
@@ -500,54 +669,155 @@
       flex-direction: column;
       min-height: 0;
     }
+
+    /* Live Mission Activity & Stepper Panel */
+    .live-activity-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--glass-grad);
+      animation: slideInUp 0.2s ease;
+    }
+    .live-activity-panel.visible { display: flex; }
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .step-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .step-node.done {
+      background: var(--green-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--green);
+    }
+    .step-node.active {
+      background: var(--accent-soft);
+      border-color: var(--cyan);
+      color: var(--text-primary);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+    .step-arrow { color: var(--text-muted); font-size: 0.7rem; opacity: 0.6; }
+
+    .activity-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+    }
+    .activity-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .spinner-ring {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.25);
+      border-top-color: var(--cyan);
+      animation: spinSlow 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    .activity-text {
+      font-weight: 600;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .activity-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .round-pill {
+      font-size: 0.69rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .timer-pill {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+    }
+
+    /* Dynamic Agent Pipeline Cards */
     .agents-strip {
-      padding: 8px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 6px;
       background: var(--bg-sidebar);
-      max-height: 245px;
+      max-height: 225px;
       overflow-y: auto;
     }
+    .agents-strip.collapsed { display: none; }
     .agent-pill {
-      background: var(--bg-elevated);
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 8px;
+      border-radius: 10px;
+      padding: 7px 9px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+      gap: 6px;
+      transition: all 0.2s;
     }
     .agent-pill.active-planner,
-    .agent-pill.active-architect { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan); }
-    .agent-pill.active-coder { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple); }
-    .agent-pill.active-tester { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
-    .agent-pill.active-security { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
-    .agent-pill.active-reviewer { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
-    .agent-pill.active-custom { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    .agent-pill.disabled-card { opacity: 0.48; }
+    .agent-pill.active-architect { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 4px 16px rgba(56, 189, 248, 0.18); }
+    .agent-pill.active-coder { border-color: var(--purple); box-shadow: 0 0 0 1px var(--purple), 0 4px 16px rgba(168, 85, 247, 0.18); }
+    .agent-pill.active-tester { border-color: var(--green); box-shadow: 0 0 0 1px var(--green), 0 4px 16px rgba(16, 185, 129, 0.18); }
+    .agent-pill.active-security { border-color: var(--red); box-shadow: 0 0 0 1px var(--red), 0 4px 16px rgba(244, 63, 94, 0.18); }
+    .agent-pill.active-reviewer { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber), 0 4px 16px rgba(245, 158, 11, 0.18); }
+    .agent-pill.active-custom { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 4px 16px rgba(99, 102, 241, 0.18); }
+    .agent-pill.disabled-card { opacity: 0.45; }
     .agent-pill-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      font-size: 0.76rem;
+      font-size: 0.77rem;
       font-weight: 700;
     }
     .agent-title-wrap {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       min-width: 0;
       overflow: hidden;
     }
     .agent-order-badge {
       font-family: "JetBrains Mono", Consolas, monospace;
       font-size: 0.66rem;
-      padding: 1px 5px;
-      border-radius: 4px;
+      padding: 1px 6px;
+      border-radius: 5px;
       background: var(--bg-input);
       border: 1px solid var(--border);
       color: var(--text-muted);
@@ -561,13 +831,24 @@
     .agent-role-tag {
       font-size: 0.64rem;
       font-weight: 600;
-      padding: 1px 5px;
+      padding: 1px 6px;
       border-radius: 999px;
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--accent-2);
       flex-shrink: 0;
     }
-    .agent-state { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; }
+    .agent-state {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .agent-state.thinking {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      font-weight: 700;
+    }
     .agent-pill-bottom {
       display: flex;
       align-items: center;
@@ -577,7 +858,7 @@
       flex: 1;
       min-width: 0;
       font-size: 0.7rem;
-      padding: 3px 5px;
+      padding: 3px 6px;
       direction: ltr;
       text-align: left;
     }
@@ -588,23 +869,204 @@
       flex-shrink: 0;
     }
     .mini-btn {
-      padding: 2px 5px;
-      font-size: 0.68rem;
-      border-radius: 4px;
-      min-width: 22px;
-      height: 22px;
+      padding: 2px 6px;
+      font-size: 0.69rem;
+      border-radius: 6px;
+      min-width: 24px;
+      height: 24px;
     }
     .mini-btn.danger:hover:not(:disabled) {
       border-color: var(--red);
       color: var(--red);
     }
 
+    /* Chat Feed & Antigravity Thinking Bubble */
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      animation: slideInUp 0.2s ease;
+    }
+    .msg-card.role-planner,
+    .msg-card.role-architect { border-right: 3px solid var(--cyan); }
+    .msg-card.role-coder { border-right: 3px solid var(--purple); }
+    .msg-card.role-tester { border-right: 3px solid var(--green); }
+    .msg-card.role-security { border-right: 3px solid var(--red); }
+    .msg-card.role-reviewer { border-right: 3px solid var(--amber); }
+    .msg-card.role-custom { border-right: 3px solid var(--accent); }
+    .msg-card.role-system { border-right: 3px solid var(--accent-2); background: var(--glass-grad); }
+
+    .msg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.77rem;
+      font-weight: 700;
+    }
+    .msg-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .verdict-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+    }
+    .verdict-pill.ok { background: var(--green-soft); color: var(--green); }
+    .verdict-pill.retry { background: var(--amber-soft); color: var(--amber); }
+
+    .msg-body {
+      font-size: 0.8rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-primary);
+    }
+    .msg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .file-chip {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.71rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid rgba(99, 102, 241, 0.25);
+      cursor: pointer;
+      direction: ltr;
+      transition: all 0.15s;
+    }
+    .file-chip:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.18); }
+
+    .summary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    /* Live Thinking Card (Antigravity Style) */
+    .thinking-card {
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: var(--glass-grad);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      animation: slideInUp 0.2s ease;
+    }
+    .thinking-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .thinking-agent {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .thinking-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .thinking-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--cyan);
+      animation: dotBounce 1.2s infinite ease-in-out;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.36s; }
+    .thinking-desc {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .thinking-model {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      direction: ltr;
+    }
+
+    /* Composer */
+    .composer {
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      background: var(--bg-sidebar);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer textarea {
+      width: 100%;
+      min-height: 74px;
+      max-height: 160px;
+      resize: vertical;
+      line-height: 1.6;
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .composer-opts { display: flex; align-items: center; gap: 7px; font-size: 0.74rem; color: var(--text-secondary); }
+    .composer-actions { display: flex; align-items: center; gap: 6px; }
+    .loop-control-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .loop-toggle-label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+    .rounds-input {
+      width: 54px;
+      text-align: center;
+      direction: ltr;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      padding: 4px 5px;
+    }
+    .rounds-input:disabled { opacity: 0.45; cursor: not-allowed; }
+    .loop-status-pill {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
     /* Modal for Adding / Editing Agent & Role */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.58);
-      backdrop-filter: blur(3px);
+      background: rgba(5, 8, 15, 0.68);
+      backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -614,24 +1076,25 @@
     .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%;
-      max-width: 520px;
+      max-width: 530px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--bg-panel);
       border: 1px solid var(--border-strong);
-      border-radius: 12px;
+      border-radius: 14px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
+      animation: slideInUp 0.18s ease;
     }
     .modal-header {
-      padding: 12px 16px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-weight: 800;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
     }
     .modal-body {
       padding: 14px 16px;
@@ -639,38 +1102,21 @@
       flex-direction: column;
       gap: 11px;
     }
-    .form-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .form-row label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
-    .form-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .emoji-picker {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 4px;
-    }
+    .form-row { display: flex; flex-direction: column; gap: 4px; }
+    .form-row label { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .emoji-picker { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
     .emoji-chip {
-      padding: 2px 6px;
-      font-size: 0.85rem;
-      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 0.88rem;
+      border-radius: 6px;
       background: var(--bg-elevated);
       border: 1px solid var(--border);
       cursor: pointer;
     }
-    .emoji-chip:hover { border-color: var(--accent); }
+    .emoji-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
     .modal-footer {
-      padding: 10px 16px;
+      padding: 11px 16px;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -678,160 +1124,95 @@
       gap: 8px;
       background: var(--bg-sidebar);
     }
-    .loop-control-group {
+
+    /* Floating Glass Toasts (Top Center — never blocks composer buttons) */
+    .toast-container {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
+      flex-direction: column;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      z-index: 120;
+      pointer-events: none;
     }
-    .loop-toggle-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .rounds-input {
-      width: 58px;
-      text-align: center;
-      direction: ltr;
-      font-family: "JetBrains Mono", Consolas, monospace;
-      padding: 4px 6px;
-    }
-    .rounds-input:disabled { opacity: 0.45; cursor: not-allowed; }
-    .loop-status-pill {
-      font-size: 0.68rem;
-      padding: 2px 6px;
-      border-radius: 999px;
+    .toast {
+      pointer-events: auto;
       background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    .chat-feed {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .msg-card.role-planner,
-    .msg-card.role-architect { border-right: 3px solid var(--cyan); }
-    .msg-card.role-coder { border-right: 3px solid var(--purple); }
-    .msg-card.role-tester { border-right: 3px solid var(--green); }
-    .msg-card.role-security { border-right: 3px solid var(--red); }
-    .msg-card.role-reviewer { border-right: 3px solid var(--amber); }
-    .msg-card.role-custom { border-right: 3px solid var(--accent); }
-    .msg-card.role-system { border-right: 3px solid var(--amber); }
-    .msg-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
-    .msg-body {
-      font-size: 0.8rem;
-      line-height: 1.65;
-      white-space: pre-wrap;
-      word-break: break-word;
+      border: 1px solid var(--border-strong);
+      border-right: 3px solid var(--cyan);
       color: var(--text-primary);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: slideInUp 0.2s ease;
     }
-    .msg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-    .file-chip {
-      font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 0.7rem;
-      padding: 2px 7px;
-      border-radius: 5px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid transparent;
-      cursor: pointer;
-      direction: ltr;
-    }
-    .file-chip:hover { border-color: var(--accent); }
-
-    .composer {
-      border-top: 1px solid var(--border);
-      padding: 10px;
-      background: var(--bg-sidebar);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .composer textarea {
-      width: 100%;
-      min-height: 70px;
-      max-height: 150px;
-      resize: vertical;
-      line-height: 1.55;
-    }
-    .composer-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .composer-opts { display: flex; align-items: center; gap: 8px; font-size: 0.74rem; color: var(--text-secondary); }
+    .toast.ok { border-right-color: var(--green); }
+    .toast.err { border-right-color: var(--red); }
 
     /* Bottom Status Bar */
     .statusbar {
-      height: 24px;
-      min-height: 24px;
-      background: var(--accent);
-      color: #ffffff;
-      padding: 0 12px;
+      height: 26px;
+      min-height: 26px;
+      background: var(--bg-titlebar);
+      border-top: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
     }
     .statusbar-group { display: flex; align-items: center; gap: 14px; }
+    .status-accent { color: var(--accent-2); font-weight: 600; }
 
-    @media (max-width: 1080px) {
+    @media (max-width: 1120px) {
       html, body { overflow: auto; }
       .app-shell { height: auto; min-height: 100vh; }
       .workbench { grid-template-columns: 1fr; }
-      .explorer-pane, .chat-pane { max-height: 360px; border: none; border-bottom: 1px solid var(--border); }
+      .explorer-pane, .chat-pane { max-height: 460px; border: none; border-bottom: 1px solid var(--border); }
       .center-pane { min-height: 520px; }
+      .mission-pill { max-width: 240px; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Cursor Titlebar -->
+    <!-- Top Antigravity-Inspired Titlebar -->
     <header class="titlebar">
       <div class="titlebar-group">
         <div class="brand">
-          <div class="brand-logo">C</div>
-          <span class="brand-title">Cursor Multi-Agent Studio</span>
+          <div class="brand-logo">✦</div>
+          <span class="brand-title">Multi-Agent Studio</span>
+          <span class="brand-sub">IDE</span>
         </div>
-        <span class="conn-pill" id="connBadge">
+        <span class="conn-pill" id="connBadge" title="کلیک برای بررسی مجدد اتصال">
           <span class="dot" id="connDot"></span>
           <span id="connText">در حال بررسی اتصال...</span>
         </span>
       </div>
 
+      <!-- Center Live Mission Status Focus Pill -->
+      <div class="mission-pill" id="missionStatusPill" role="status" aria-live="polite">
+        <span class="status-orb"></span>
+        <span class="mission-pill-text" id="missionStatusText">آماده برای شروع ماموریت</span>
+        <span class="mission-timer" id="missionStatusTimer">00:00</span>
+      </div>
+
       <div class="titlebar-group">
         <button class="run-btn" id="topRunBtn" title="اجرای فایل فعال (Ctrl+Enter)">▶ اجرا</button>
         <button id="zipBtn" disabled title="دانلود کل پروژه به صورت ZIP">📦 ZIP</button>
+        <button class="icon-btn" id="toggleSettingsBtn" title="نمایش / مخفی‌سازی نوار ارائه‌دهنده و پوشه پروژه">⚙️</button>
         <button class="icon-btn" id="themeToggleBtn" title="تغییر تم روشن / تاریک">☀️ تم روشن</button>
       </div>
     </header>
 
     <!-- Provider & Existing Project Bar -->
-    <div class="subbar">
+    <div class="subbar" id="settingsSubbar">
       <div class="field">
         <label for="providerSelect">ارائه‌دهنده:</label>
         <select id="providerSelect">
@@ -861,14 +1242,14 @@
 
     <!-- Main 3-Pane IDE Workbench -->
     <main class="workbench">
-      <!-- Left/Start Pane: File Explorer -->
+      <!-- Pane 1: File Explorer -->
       <aside class="explorer-pane" aria-label="File Explorer">
         <div class="pane-header">
-          <span>فایل‌های پروژه</span>
-          <div style="display:flex;align-items:center;gap:6px;">
+          <span>📂 فایل‌های پروژه</span>
+          <div style="display:flex;align-items:center;gap:5px;">
             <span class="badge-count" id="fileCountBadge">0</span>
-            <button class="icon-btn" id="newScratchBtn" title="ایجاد فایل پایتون جدید" style="padding:2px 6px;">+</button>
-            <button class="icon-btn" id="refreshFilesBtn" title="بروزرسانی لیست" style="padding:2px 6px;">↻</button>
+            <button class="mini-btn" id="newScratchBtn" title="ایجاد فایل جدید">+</button>
+            <button class="mini-btn" id="refreshFilesBtn" title="بروزرسانی لیست">↻</button>
           </div>
         </div>
         <div class="explorer-search">
@@ -879,13 +1260,14 @@
         </div>
       </aside>
 
-      <!-- Center Pane: Code Editor / Preview + Bottom Terminal -->
+      <!-- Pane 2: Center Code Editor / Preview + Bottom Terminal -->
       <section class="center-pane" aria-label="Editor and Terminal">
         <div class="editor-tabs">
           <div class="tabs-left">
             <button class="tab-btn active" id="tabCodeBtn">کد (Editor)</button>
             <button class="tab-btn" id="tabPreviewBtn">پیش‌نمایش (Preview)</button>
             <span class="active-file-label" id="activeFileLabel">scratch.py</span>
+            <span class="exec-pill" id="editorExecPill"></span>
           </div>
           <div class="editor-actions">
             <button id="saveFileBtn" title="ذخیره فایل (Ctrl+S)">💾 ذخیره</button>
@@ -897,12 +1279,18 @@
         <div class="editor-body">
           <div class="code-editor-wrap" id="codeView">
             <div class="line-numbers" id="lineNumbers">1</div>
-            <textarea id="codeEditor" spellcheck="false" placeholder="# کد خود را اینجا بنویسید یا فایلی را از سایدبار انتخاب کنید...
-print('Hello from Cursor Multi-Agent Studio!')"># فایل نمونه برای اجرای سریع کد
-print("Hello from Cursor Multi-Agent Studio!")
+            <textarea id="codeEditor" spellcheck="false" placeholder="# کد خود را اینجا بنویسید یا فایلی را از سایدبار انتخاب کنید..."># فایل نمونه برای اجرای سریع کد
+print("Hello from Multi-Agent Studio!")
 </textarea>
           </div>
           <div id="previewWrap">
+            <div class="preview-toolbar">
+              <span id="previewFileTitle">پیش‌نمایش زنده HTML</span>
+              <div style="display:flex;gap:6px;">
+                <button class="mini-btn" id="refreshPreviewBtn" title="بارگذاری مجدد پیش‌نمایش">🔄 رفرش</button>
+                <button class="mini-btn" id="openPreviewTabBtn" title="باز کردن در تب جدید">↗ تب جدید</button>
+              </div>
+            </div>
             <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
           </div>
         </div>
@@ -917,14 +1305,14 @@ print("Hello from Cursor Multi-Agent Studio!")
             </div>
             <div class="term-meta">
               <span class="exit-badge" id="termExitBadge">آماده</span>
-              <select id="timeoutSelect" title="حداکثر زمان اجرا">
+              <select id="timeoutSelect" title="حداکثر زمان اجرای کد">
                 <option value="10">10s</option>
                 <option value="15" selected>15s</option>
                 <option value="30">30s</option>
                 <option value="60">60s</option>
               </select>
-              <button id="clearTermBtn" style="padding:3px 7px;">پاک کردن</button>
-              <button id="toggleTermBtn" style="padding:3px 7px;">▾</button>
+              <button id="clearTermBtn" style="padding:3px 8px;">پاک کردن</button>
+              <button id="toggleTermBtn" style="padding:3px 8px;">▾</button>
             </div>
           </div>
           <div class="terminal-output" id="terminalOutput"><span class="term-muted">$ آماده برای اجرای کد... دکمه ▶ Run را بزنید یا Ctrl+Enter را فشار دهید.</span></div>
@@ -935,16 +1323,32 @@ print("Hello from Cursor Multi-Agent Studio!")
         </section>
       </section>
 
-      <!-- Right/End Pane: Cursor AI Chat & Dynamic Multi-Agent Pipeline -->
+      <!-- Pane 3: Antigravity-Style Agent Mission Control & Chat -->
       <aside class="chat-pane" aria-label="AI Agents Chat">
         <div class="pane-header">
           <div style="display:flex;align-items:center;gap:6px;">
-            <span>💬 تیم ایجنت‌ها</span>
-            <span class="badge-count" id="agentCountBadge">4</span>
+            <span>✦ تیم ایجنت‌ها</span>
+            <span class="badge-count" id="agentCountBadge">4/4</span>
           </div>
           <div style="display:flex;align-items:center;gap:5px;">
+            <button class="mini-btn" id="toggleAgentsBtn" title="جمع / باز کردن لیست ایجنت‌ها">▾</button>
             <button class="mini-btn" id="addAgentBtn" title="افزودن ایجنت یا نقش جدید">+ ایجنت جدید</button>
             <button class="mini-btn" id="resetAgentsBtn" title="بازنشانی ایجنت‌های پیش‌فرض">↺</button>
+          </div>
+        </div>
+
+        <!-- Live Execution Stepper & Real-Time Thinking Bar -->
+        <div class="live-activity-panel" id="liveActivityPanel">
+          <div class="stepper-row" id="pipelineStepper"></div>
+          <div class="activity-status-row">
+            <div class="activity-left">
+              <span class="spinner-ring" id="activitySpinner"></span>
+              <span class="activity-text" id="activityStatusText">در حال آماده‌سازی تیم...</span>
+            </div>
+            <div class="activity-meta">
+              <span class="round-pill" id="activityRoundPill">دور 1</span>
+              <span class="timer-pill" id="activityTimerPill">00:00</span>
+            </div>
           </div>
         </div>
 
@@ -952,13 +1356,16 @@ print("Hello from Cursor Multi-Agent Studio!")
 
         <div class="chat-feed" id="chatFeed">
           <div class="msg-card role-system">
-            <div class="msg-head"><span>✨ خوش آمدید</span></div>
-            <div class="msg-body">تیم ایجنت‌های خود را بالا بسازید، ترتیب و نقش هر ایجنت را تنظیم کنید، سپس هدف پروژه را پایین بنویسید تا به صورت خودکار کدنویسی، تست و بررسی انجام شود.</div>
+            <div class="msg-head">
+              <span>✦ آماده برای ساخت پروژه</span>
+              <span class="msg-meta-right">استودیو چندایجنتی</span>
+            </div>
+            <div class="msg-body">تیم ایجنت‌های خود را بالا بچینید، ترتیب و نقش هر ایجنت را تنظیم کنید و هدف پروژه را پایین بنویسید. وضعیت زنده، تفکر هر ایجنت و فایل‌های تولیدشده به صورت لحظه‌ای نمایش داده می‌شوند.</div>
           </div>
         </div>
 
         <div class="composer">
-          <textarea id="goalInput" placeholder="چه چیزی بسازیم یا تغییر دهیم؟ مثلاً: ساخت ماشین حساب وب با تست pytest..."></textarea>
+          <textarea id="goalInput" placeholder="چه چیزی بسازیم یا تغییر دهیم؟ مثلاً: ساخت یک برنامه وب تعاملی با تست pytest... (Ctrl+Enter برای اجرا)"></textarea>
           <div class="composer-footer">
             <div class="composer-opts loop-control-group">
               <label class="loop-toggle-label" title="فعال یا غیرفعال کردن حلقه تکرار و اصلاح خودکار">
@@ -982,14 +1389,17 @@ print("Hello from Cursor Multi-Agent Studio!")
     <footer class="statusbar">
       <div class="statusbar-group">
         <span id="statusWorkspace">فضای کاری: Scratch</span>
-        <span id="statusRunId"></span>
+        <span class="status-accent" id="statusRunId"></span>
       </div>
       <div class="statusbar-group">
-        <span id="statusCursor">خط 1</span>
+        <span id="statusCursor">خطوط: 2</span>
         <span id="statusTheme">تم: تاریک</span>
       </div>
     </footer>
   </div>
+
+  <!-- Floating Toasts -->
+  <div class="toast-container" id="toastContainer"></div>
 
   <!-- Add / Edit Agent & Role Modal -->
   <div class="modal-backdrop" id="agentModal" role="dialog" aria-modal="true" aria-labelledby="agentModalTitle">
@@ -1088,6 +1498,16 @@ print("Hello from Cursor Multi-Agent Studio!")
       custom: "سفارشی"
     };
 
+    const ROLE_THINKING_PHRASES = {
+      planner: "در حال تحلیل هدف و طراحی معماری...",
+      architect: "در حال تحلیل هدف و طراحی معماری...",
+      coder: "در حال کدنویسی و تولید فایل‌های پروژه...",
+      tester: "در حال بررسی خروجی تست‌ها و کیفیت کد...",
+      security: "در حال ممیزی امنیتی و بررسی آسیب‌پذیری‌ها...",
+      reviewer: "در حال بازبینی کد و بررسی معیارها...",
+      custom: "در حال فکر کردن و اجرای نقش اختصاصی..."
+    };
+
     const BUILTIN_ROLE_PRESETS = [
       {
         preset_id: "architect",
@@ -1177,6 +1597,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       projectDir: "",
       files: [],
       fileCache: {},
+      freshFiles: new Set(),
       activeFile: "scratch.py",
       editorMode: "code",
       dirty: false,
@@ -1189,11 +1610,152 @@ print("Hello from Cursor Multi-Agent Studio!")
       editingAgentId: null,
       activeAgentId: null,
       activeAgentStatus: "",
+      completedAgentIds: new Set(),
+      currentRound: 1,
+      totalRounds: 4,
+      loopEnabledRun: true,
+      runStartedAt: 0,
+      stepStartedAt: 0,
+      timerInterval: null,
       teamAbortController: null,
       stopRequested: false
     };
 
     const $ = (id) => document.getElementById(id);
+
+    /* ---------------- Toast & Time Helpers ---------------- */
+    function showToast(msg, kind = "info") {
+      const container = $("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast" + (kind === "ok" ? " ok" : kind === "err" ? " err" : "");
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s";
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function formatElapsed(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function nowClock() {
+      const d = new Date();
+      return d.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    /* ---------------- Live Mission Status & Thinking UX ---------------- */
+    function setMissionPill(mode, text) {
+      const pill = $("missionStatusPill");
+      pill.className = "mission-pill" + (mode ? ` state-${mode}` : "");
+      $("missionStatusText").textContent = text;
+    }
+
+    function startMissionTimer() {
+      stopMissionTimer();
+      state.runStartedAt = Date.now();
+      state.stepStartedAt = Date.now();
+      const tick = () => {
+        const totalTxt = formatElapsed(Date.now() - state.runStartedAt);
+        $("missionStatusTimer").textContent = totalTxt;
+        $("activityTimerPill").textContent = totalTxt;
+        const stepEl = $("thinkingElapsed");
+        if (stepEl) {
+          stepEl.textContent = `${Math.max(0, Math.floor((Date.now() - state.stepStartedAt) / 1000))}s`;
+        }
+      };
+      tick();
+      state.timerInterval = setInterval(tick, 1000);
+    }
+
+    function stopMissionTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function renderPipelineStepper() {
+      const row = $("pipelineStepper");
+      if (!row) return;
+      row.innerHTML = "";
+      const enabled = state.agents.filter((a) => a.enabled);
+      enabled.forEach((ag, idx) => {
+        if (idx > 0) {
+          const arrow = document.createElement("span");
+          arrow.className = "step-arrow";
+          arrow.textContent = "←";
+          row.appendChild(arrow);
+        }
+        const node = document.createElement("span");
+        const isActive = state.activeAgentId === ag.id;
+        const isDone = state.completedAgentIds.has(ag.id) && !isActive;
+        node.className = "step-node" + (isActive ? " active" : isDone ? " done" : "");
+        node.textContent = `${isDone ? "✓ " : ""}${ag.icon || "🤖"} ${ag.name}`;
+        row.appendChild(node);
+      });
+    }
+
+    function updateLiveActivity(text, roundNum = null, running = true) {
+      const panel = $("liveActivityPanel");
+      panel.classList.add("visible");
+      $("activitySpinner").style.display = running ? "inline-block" : "none";
+      $("activityStatusText").textContent = text;
+      if (roundNum !== null) {
+        state.currentRound = roundNum;
+      }
+      $("activityRoundPill").textContent = state.loopEnabledRun
+        ? `دور ${state.currentRound} / ${state.totalRounds}`
+        : "تک‌مرحله‌ای";
+      renderPipelineStepper();
+    }
+
+    function showThinkingBubble(icon, name, roleType, model, roundNum) {
+      removeThinkingBubble();
+      state.stepStartedAt = Date.now();
+      const feed = $("chatFeed");
+      const phrase = ROLE_THINKING_PHRASES[roleType] || ROLE_THINKING_PHRASES.custom;
+      const el = document.createElement("div");
+      el.className = "thinking-card";
+      el.id = "thinkingBubble";
+      el.innerHTML = `
+        <div class="thinking-head">
+          <div class="thinking-agent">
+            <span>${escapeHtml(icon || "🤖")}</span>
+            <span>${escapeHtml(name)}</span>
+            <span class="thinking-dots"><span></span><span></span><span></span></span>
+          </div>
+          <span class="round-pill">دور ${roundNum || 1} • <span id="thinkingElapsed">0s</span></span>
+        </div>
+        <div class="thinking-desc">
+          <span>${escapeHtml(phrase)}</span>
+          <span class="thinking-model">${escapeHtml(model || "")}</span>
+        </div>
+      `;
+      feed.appendChild(el);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function removeThinkingBubble() {
+      const existing = $("thinkingBubble");
+      if (existing) existing.remove();
+    }
+
+    function setEditorExecPill(mode, text) {
+      const el = $("editorExecPill");
+      if (!mode) {
+        el.className = "exec-pill";
+        el.textContent = "";
+        return;
+      }
+      el.className = `exec-pill visible ${mode}`;
+      el.textContent = text;
+    }
 
     /* ---------------- Theme Management (Light / Dark + localStorage) ---------------- */
     function applyTheme(theme) {
@@ -1213,6 +1775,15 @@ print("Hello from Cursor Multi-Agent Studio!")
     $("themeToggleBtn").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || "dark";
       applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    $("toggleSettingsBtn").addEventListener("click", () => {
+      $("settingsSubbar").classList.toggle("hidden");
+    });
+
+    $("toggleAgentsBtn").addEventListener("click", () => {
+      const collapsed = $("agentsList").classList.toggle("collapsed");
+      $("toggleAgentsBtn").textContent = collapsed ? "▴" : "▾";
     });
 
     /* ---------------- Editor Line Numbers & Helpers ---------------- */
@@ -1249,6 +1820,13 @@ print("Hello from Cursor Multi-Agent Studio!")
       } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         runActiveCode("auto");
+      }
+    });
+
+    $("goalInput").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        startTeamRun();
       }
     });
 
@@ -1345,15 +1923,16 @@ print("Hello from Cursor Multi-Agent Studio!")
     }
 
     $("checkConnBtn").addEventListener("click", checkProviderStatus);
+    $("connBadge").addEventListener("click", checkProviderStatus);
 
-    /* ---------------- File Explorer ---------------- */
+    /* ---------------- File Explorer & Live Sync ---------------- */
     function renderFileTree() {
       const q = $("fileSearchInput").value.trim().toLowerCase();
       const list = state.files.filter((f) => !q || f.toLowerCase().includes(q));
       $("fileCountBadge").textContent = String(state.files.length);
       const container = $("fileTree");
       if (!list.length) {
-        container.innerHTML = `<div class="empty-state">${state.files.length ? "فایلی با این نام پیدا نشد." : "فایلی در فضای کاری نیست."}</div>`;
+        container.innerHTML = `<div class="empty-state">${state.files.length ? "فایلی با این نام پیدا نشد." : "هنوز فایلی بارگذاری نشده است.<br/>پروژه‌ای را باز کنید یا تیم ایجنت‌ها را اجرا کنید."}</div>`;
         return;
       }
       container.innerHTML = "";
@@ -1362,7 +1941,8 @@ print("Hello from Cursor Multi-Agent Studio!")
         row.className = "file-item" + (f === state.activeFile ? " active" : "");
         const left = document.createElement("div");
         left.className = "file-name-wrap";
-        left.innerHTML = `<span>${fileIcon(f)}</span><span>${escapeHtml(f)}</span>`;
+        const freshHtml = state.freshFiles.has(f) ? '<span class="file-fresh-dot" title="به‌روزرسانی‌شده"></span>' : "";
+        left.innerHTML = `${freshHtml}<span>${fileIcon(f)}</span><span>${escapeHtml(f)}</span>`;
         row.appendChild(left);
 
         if (f.endsWith(".py") || f.endsWith(".js")) {
@@ -1387,7 +1967,10 @@ print("Hello from Cursor Multi-Agent Studio!")
           row.appendChild(prevBtn);
         }
 
-        row.addEventListener("click", () => openFile(f));
+        row.addEventListener("click", () => {
+          state.freshFiles.delete(f);
+          openFile(f);
+        });
         container.appendChild(row);
       });
     }
@@ -1416,6 +1999,7 @@ print("Hello from Cursor Multi-Agent Studio!")
         $("statusWorkspace").textContent = `پروژه: ${data.path}`;
         $("statusRunId").textContent = "";
         renderFileTree();
+        updatePreviewTabBadge();
         if (state.files.length) openFile(state.files[0]);
       } catch (err) {
         $("folderStatus").textContent = "❌ خطا در ارتباط";
@@ -1439,14 +2023,17 @@ print("Hello from Cursor Multi-Agent Studio!")
       const btn = $("tabPreviewBtn");
       if (htmlFile) {
         btn.textContent = `🌐 پیش‌نمایش (${htmlFile})`;
-        btn.style.color = "var(--cyan)";
+        btn.classList.add("has-html");
+        $("previewFileTitle").textContent = `🌐 پیش‌نمایش زنده: ${htmlFile}`;
       } else {
         btn.textContent = "پیش‌نمایش (Preview)";
-        btn.style.color = "";
+        btn.classList.remove("has-html");
+        $("previewFileTitle").textContent = "پیش‌نمایش زنده HTML";
       }
     }
 
     function syncLiveFiles(filesObj, fileList, autoOpen = false) {
+      const prevSet = new Set(state.files);
       const mergedSet = new Set(state.files);
       let newHtmlFile = "";
       let firstWritten = "";
@@ -1459,6 +2046,7 @@ print("Hello from Cursor Multi-Agent Studio!")
           if (clean.toLowerCase().endsWith(".html")) newHtmlFile = clean;
           mergedSet.add(clean);
           state.fileCache[clean] = String(v ?? "");
+          state.freshFiles.add(clean);
         });
       }
       if (Array.isArray(fileList)) {
@@ -1467,6 +2055,7 @@ print("Hello from Cursor Multi-Agent Studio!")
           if (!clean) return;
           if (!firstWritten) firstWritten = clean;
           if (clean.toLowerCase().endsWith(".html") && !newHtmlFile) newHtmlFile = clean;
+          if (!prevSet.has(clean)) state.freshFiles.add(clean);
           mergedSet.add(clean);
         });
       }
@@ -1475,7 +2064,6 @@ print("Hello from Cursor Multi-Agent Studio!")
       renderFileTree();
       updatePreviewTabBadge();
 
-      // Real-time update of currently open file or auto-open first generated file
       if (state.activeFile && state.fileCache[state.activeFile] !== undefined && !state.dirty) {
         $("codeEditor").value = state.fileCache[state.activeFile];
         updateLineNumbers();
@@ -1517,7 +2105,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       }
     }
 
-    $("refreshFilesBtn").addEventListener("click", refreshWorkspaceFiles);
+    $("refreshFilesBtn").addEventListener("click", () => refreshWorkspaceFiles(false));
 
     $("newScratchBtn").addEventListener("click", () => {
       const name = prompt("نام فایل جدید (مثلاً app.py):", "scratch.py");
@@ -1586,12 +2174,14 @@ print("Hello from Cursor Multi-Agent Studio!")
         const data = await res.json();
         if (res.ok && data.ok) {
           state.dirty = false;
+          state.fileCache[data.file_path] = $("codeEditor").value;
           if (!state.files.includes(data.file_path)) {
             state.files.push(data.file_path);
             renderFileTree();
           }
           updateActiveFileLabel();
           appendTerminal("output", `<span class="term-ok">✓ ذخیره شد: ${escapeHtml(data.file_path)}</span>\n`);
+          showToast(`💾 ذخیره شد: ${data.file_path}`, "ok");
           if (filePath.toLowerCase().endsWith(".html")) updatePreview();
           return true;
         } else {
@@ -1612,7 +2202,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       $("tabCodeBtn").classList.toggle("active", !isPreview);
       $("tabPreviewBtn").classList.toggle("active", isPreview);
       $("codeView").style.display = isPreview ? "none" : "flex";
-      $("previewWrap").style.display = isPreview ? "block" : "none";
+      $("previewWrap").style.display = isPreview ? "flex" : "none";
       if (isPreview) updatePreview();
     }
 
@@ -1644,12 +2234,21 @@ print("Hello from Cursor Multi-Agent Studio!")
         } catch (e) {}
       } else {
         frame.removeAttribute("src");
-        frame.srcdoc = "<div style='font-family:Vazirmatn,sans-serif;padding:24px;color:#555;direction:rtl'>هنوز فایل HTML (مثل index.html) ساخته نشده است. به محض تولید فایل HTML توسط ایجنت‌ها، پیش‌نمایش زنده اینجا نمایش داده می‌شود.</div>";
+        frame.srcdoc = "<div style='font-family:Vazirmatn,sans-serif;padding:28px;color:#64748b;direction:rtl;text-align:center'>هنوز فایل HTML (مثل index.html) ساخته نشده است.<br/>به محض تولید فایل HTML توسط ایجنت‌ها، پیش‌نمایش زنده اینجا نمایش داده می‌شود.</div>";
       }
     }
 
     $("tabCodeBtn").addEventListener("click", () => switchEditorTab("code"));
     $("tabPreviewBtn").addEventListener("click", () => switchEditorTab("preview"));
+    $("refreshPreviewBtn").addEventListener("click", updatePreview);
+    $("openPreviewTabBtn").addEventListener("click", () => {
+      const htmlFile = getBestHtmlFile();
+      if (htmlFile && state.runId) {
+        window.open(`/preview/${encodeURIComponent(state.runId)}/${htmlFile}`, "_blank");
+      } else {
+        showToast("ابتدا یک پروژه دارای فایل HTML اجرا کنید.", "err");
+      }
+    });
 
     /* ---------------- Terminal & Safe Code Execution ---------------- */
     function escapeHtml(str) {
@@ -1701,7 +2300,8 @@ print("Hello from Cursor Multi-Agent Studio!")
 
       const badge = $("termExitBadge");
       badge.className = "exit-badge";
-      badge.textContent = "در حال اجرا...";
+      badge.textContent = "⚡ در حال اجرا...";
+      setEditorExecPill("running", "⚡ در حال اجرا...");
       appendTerminal(targetTab, `<span class="term-cmd">$ running...</span>\n`);
 
       try {
@@ -1714,6 +2314,7 @@ print("Hello from Cursor Multi-Agent Studio!")
         if (!res.ok) {
           badge.className = "exit-badge err";
           badge.textContent = `HTTP ${res.status}`;
+          setEditorExecPill("err", `❌ خطا (${res.status})`);
           appendTerminal(targetTab, `<span class="term-err">${escapeHtml(data.detail || "خطای اجرا")}</span>\n\n`);
           return;
         }
@@ -1721,6 +2322,11 @@ print("Hello from Cursor Multi-Agent Studio!")
         badge.textContent = data.timed_out
           ? `TIMEOUT (${data.duration_ms}ms)`
           : `exit ${data.exit_code} • ${data.duration_ms}ms`;
+
+        setEditorExecPill(
+          data.ok ? "ok" : "err",
+          data.ok ? `✅ اجرا شد • ${data.duration_ms}ms` : `❌ خطا (exit ${data.exit_code})`
+        );
 
         let block = `<span class="term-cmd">$ ${escapeHtml(data.command || "run")}</span>\n`;
         if (data.stdout) block += `${escapeHtml(data.stdout)}${data.stdout.endsWith("\n") ? "" : "\n"}`;
@@ -1732,6 +2338,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       } catch (err) {
         badge.className = "exit-badge err";
         badge.textContent = "ERROR";
+        setEditorExecPill("err", "❌ خطای شبکه");
         appendTerminal(targetTab, `<span class="term-err">خطا در ارتباط با سرور: ${escapeHtml(String(err))}</span>\n\n`);
       }
     }
@@ -1743,6 +2350,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       if (isHtml && lang === "auto") {
         if (state.dirty) await saveCurrentFile();
         switchEditorTab("preview");
+        setEditorExecPill("ok", "🌐 پیش‌نمایش زنده فعال شد");
         return;
       }
 
@@ -1760,7 +2368,7 @@ print("Hello from Cursor Multi-Agent Studio!")
           run_id: state.runId,
           project_dir: state.projectDir,
           code: $("codeEditor").value,
-          language: lang === "pytest" ? "python" : "python",
+          language: "python",
           timeout
         }, "output");
       }
@@ -1818,7 +2426,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       const rounds = clampRoundsUI($("maxRoundsInput").value);
       $("maxRoundsInput").value = String(rounds);
       $("maxRoundsInput").disabled = !enabled;
-      $("loopStatusPill").textContent = enabled ? `تا ${rounds} دور` : "تک‌مرحله‌ای (بدون لوپ)";
+      $("loopStatusPill").textContent = enabled ? `تا ${rounds} دور` : "تک‌مرحله‌ای";
       try {
         localStorage.setItem(LOOP_KEY, JSON.stringify({ enableLoop: enabled, maxRounds: rounds }));
       } catch (e) {}
@@ -1903,6 +2511,7 @@ print("Hello from Cursor Multi-Agent Studio!")
           ag.enabled = chk.checked;
           saveAgentsToStorage();
           renderAgentsList();
+          renderPipelineStepper();
         });
 
         const nameSpan = document.createElement("span");
@@ -1920,9 +2529,11 @@ print("Hello from Cursor Multi-Agent Studio!")
         titleWrap.appendChild(roleTag);
 
         const stateSpan = document.createElement("span");
-        stateSpan.className = "agent-state";
+        stateSpan.className = "agent-state" + (isActive ? " thinking" : "");
         stateSpan.id = `state-${ag.id}`;
-        stateSpan.textContent = isActive ? (state.activeAgentStatus || "در حال کار...") : (ag.enabled ? "آماده" : "غیرفعال");
+        stateSpan.textContent = isActive
+          ? (state.activeAgentStatus || "⚡ در حال فکر کردن...")
+          : (state.completedAgentIds.has(ag.id) ? "✓ انجام شد" : (ag.enabled ? "آماده" : "غیرفعال"));
 
         top.appendChild(titleWrap);
         top.appendChild(stateSpan);
@@ -2001,6 +2612,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       state.agents.splice(target, 0, item);
       saveAgentsToStorage();
       renderAgentsList();
+      renderPipelineStepper();
     }
 
     function deleteAgent(agentId) {
@@ -2008,6 +2620,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       state.agents = state.agents.filter((a) => a.id !== agentId);
       saveAgentsToStorage();
       renderAgentsList();
+      renderPipelineStepper();
     }
 
     function openAgentModal(agent = null) {
@@ -2089,36 +2702,53 @@ print("Hello from Cursor Multi-Agent Studio!")
       }
       saveAgentsToStorage();
       renderAgentsList();
+      renderPipelineStepper();
       closeAgentModal();
+      showToast(`✅ ایجنت «${name}» ذخیره شد`, "ok");
     });
 
     $("resetAgentsBtn").addEventListener("click", () => {
       if (state.runningTeam) return;
       state.agents = createDefaultAgents(state.availableModels[0] || DEFAULT_MODELS[0]);
+      state.completedAgentIds.clear();
       saveAgentsToStorage();
       renderAgentsList();
+      renderPipelineStepper();
+      showToast("↺ تیم ایجنت‌ها به حالت پیش‌فرض بازگشت");
     });
 
     /* ---------------- Dynamic Multi-Agent SSE Stream ---------------- */
     function setActiveAgent(agentId, statusText) {
       state.activeAgentId = agentId || null;
-      state.activeAgentStatus = statusText || "در حال کار...";
+      state.activeAgentStatus = statusText || "⚡ در حال تفکر...";
       renderAgentsList();
+      renderPipelineStepper();
     }
 
     function resetAgentStates() {
       state.activeAgentId = null;
       state.activeAgentStatus = "";
+      removeThinkingBubble();
       renderAgentsList();
+      renderPipelineStepper();
     }
 
-    function addChatMessage(role, title, body, files = []) {
+    function addChatMessage(role, title, body, files = [], options = {}) {
+      removeThinkingBubble();
       const feed = $("chatFeed");
       const card = document.createElement("div");
       card.className = `msg-card role-${role || "custom"}`;
+
       const head = document.createElement("div");
       head.className = "msg-head";
-      head.innerHTML = `<span>${escapeHtml(title)}</span>`;
+      let verdictHtml = "";
+      if (options.verdict === true) {
+        verdictHtml = '<span class="verdict-pill ok">✓ تایید شد</span>';
+      } else if (options.verdict === false) {
+        verdictHtml = '<span class="verdict-pill retry">🔁 نیاز به اصلاح</span>';
+      }
+      head.innerHTML = `<span>${escapeHtml(title)}</span><span class="msg-meta-right">${verdictHtml}<span>${nowClock()}</span></span>`;
+
       const content = document.createElement("div");
       content.className = "msg-body";
       content.textContent = body || "";
@@ -2131,12 +2761,29 @@ print("Hello from Cursor Multi-Agent Studio!")
         files.forEach((f) => {
           const chip = document.createElement("span");
           chip.className = "file-chip";
-          chip.textContent = f;
-          chip.addEventListener("click", () => openFile(f));
+          chip.textContent = `${fileIcon(f)} ${f}`;
+          chip.addEventListener("click", () => {
+            openFile(f);
+            if (f.toLowerCase().endsWith(".html")) switchEditorTab("preview");
+          });
           chips.appendChild(chip);
         });
         card.appendChild(chips);
       }
+
+      if (options.actions && options.actions.length) {
+        const actRow = document.createElement("div");
+        actRow.className = "summary-actions";
+        options.actions.forEach((a) => {
+          const btn = document.createElement("button");
+          btn.className = a.className || "mini-btn";
+          btn.textContent = a.label;
+          btn.addEventListener("click", a.onClick);
+          actRow.appendChild(btn);
+        });
+        card.appendChild(actRow);
+      }
+
       feed.appendChild(card);
       feed.scrollTop = feed.scrollHeight;
     }
@@ -2154,6 +2801,8 @@ print("Hello from Cursor Multi-Agent Studio!")
     function handleTeamEvent(ev, data) {
       if (ev === "session") {
         state.runId = data.run_id;
+        state.completedAgentIds.clear();
+        state.freshFiles.clear();
         if (!state.projectDir) {
           state.files = [];
           state.fileCache = {};
@@ -2166,29 +2815,62 @@ print("Hello from Cursor Multi-Agent Studio!")
         $("statusRunId").textContent = `Run: ${data.run_id}`;
         $("statusWorkspace").textContent = `فضای کاری: ${data.workspace}`;
       } else if (ev === "start") {
-        const loopNote = data.enable_loop === false ? "تک‌مرحله‌ای (لوپ غیرفعال)" : `حداکثر ${data.max_rounds} دور`;
+        state.loopEnabledRun = data.enable_loop !== false;
+        state.totalRounds = data.max_rounds || 1;
+        state.currentRound = 1;
+        const loopNote = !state.loopEnabledRun ? "تک‌مرحله‌ای (لوپ غیرفعال)" : `حداکثر ${state.totalRounds} دور`;
+        setMissionPill("running", `⚡ در حال اجرا (${loopNote})...`);
+        updateLiveActivity("تیم ایجنت‌ها شروع به کار کرد...", 1, true);
         addChatMessage("system", `🚀 شروع ماموریت (${loopNote})`, data.goal || "");
+        showToast("🚀 اجرای تیم ایجنت‌ها آغاز شد");
         if (Array.isArray(data.loaded_files) && data.loaded_files.length) {
           syncLiveFiles(null, data.loaded_files, true);
         }
       } else if (ev === "agent_thinking") {
         const targetId = data.agent_id || data.role;
-        setActiveAgent(targetId, `دور ${data.round || 1}...`);
+        const roundNum = data.round || 1;
+        if (roundNum > state.currentRound) {
+          state.completedAgentIds.clear();
+        }
+        state.currentRound = roundNum;
+        const ag = state.agents.find((a) => a.id === targetId);
+        const icon = data.icon || (ag && ag.icon) || "🤖";
+        const name = data.name || (ag && ag.name) || ROLE_LABELS[data.role] || data.role;
+        const roleType = data.role || (ag && ag.role_type) || "custom";
+        const phrase = ROLE_THINKING_PHRASES[roleType] || ROLE_THINKING_PHRASES.custom;
+
+        setActiveAgent(targetId, `⚡ دور ${roundNum} • در حال تفکر`);
+        setMissionPill("running", `${icon} ${name}: ${phrase}`);
+        updateLiveActivity(`${icon} ${name} ${phrase}`, roundNum, true);
+        showThinkingBubble(icon, name, roleType, data.model || (ag && ag.model) || "", roundNum);
       } else if (ev === "agent_message") {
         const role = data.role || "custom";
+        const targetId = data.agent_id || (data.meta && data.meta.agent_id) || role;
+        state.completedAgentIds.add(targetId);
         const baseLabel = data.title || ROLE_LABELS[role] || role;
         const label = `${baseLabel} (دور ${data.round || 1})`;
         const meta = data.meta || {};
         const metaFiles = meta.written || meta.file_names || meta.files || meta.target_files || [];
-        addChatMessage(role, label, data.content || "", Array.isArray(metaFiles) ? metaFiles : []);
+        const hasVerdict = typeof meta.approved === "boolean";
+        addChatMessage(
+          role,
+          label,
+          data.content || "",
+          Array.isArray(metaFiles) ? metaFiles : [],
+          hasVerdict ? { verdict: meta.approved } : {}
+        );
+        renderAgentsList();
+        renderPipelineStepper();
+
         if (role === "security") {
           appendTerminal("security", `<span class="term-cmd">[Security Round ${data.round || 1}]</span>\n${escapeHtml(data.content || "")}\n\n`);
         }
         if (data.files && typeof data.files === "object" && Object.keys(data.files).length) {
           syncLiveFiles(data.files, Array.isArray(metaFiles) ? metaFiles : [], true);
           const htmlList = Array.isArray(data.html_files) ? data.html_files : Object.keys(data.files).filter((k) => k.toLowerCase().endsWith(".html"));
-          if (htmlList.length && state.editorMode === "preview") {
+          if (htmlList.length) {
             updatePreview();
+            showToast(`🌐 فایل ${htmlList[0]} آماده پیش‌نمایش زنده است`, "ok");
           }
         } else if (role === "coder" || (Array.isArray(meta.written) && meta.written.length)) {
           refreshWorkspaceFiles(true);
@@ -2197,6 +2879,7 @@ print("Hello from Cursor Multi-Agent Studio!")
         const ok = !!data.passed || data.exit_code === 0;
         const txt = data.output || data.stdout || JSON.stringify(data);
         appendTerminal("pytest", `<span class="${ok ? "term-ok" : "term-err"}">[Pytest ${ok ? "PASS" : "FAIL"}]</span>\n${escapeHtml(txt)}\n\n`);
+        updateLiveActivity(ok ? "🧪 تست‌های Pytest با موفقیت پاس شدند" : "🧪 تست‌های Pytest خطا داشتند؛ ارسال به منتقد...", data.round || state.currentRound, true);
         if (Array.isArray(data.disk_files) && data.disk_files.length) {
           syncLiveFiles(null, data.disk_files, true);
         }
@@ -2204,25 +2887,63 @@ print("Hello from Cursor Multi-Agent Studio!")
       } else if (ev === "files_written") {
         refreshWorkspaceFiles(true);
       } else if (ev === "complete" || ev === "done") {
+        stopMissionTimer();
         resetAgentStates();
         if (data.files || data.disk_files) {
           syncLiveFiles(data.files || null, data.disk_files || [], true);
         }
         refreshWorkspaceFiles(true);
         const htmlList = Array.isArray(data.html_files) ? data.html_files : [];
+        if (htmlList.length) updatePreview();
+
+        const elapsedTxt = state.runStartedAt ? formatElapsed(Date.now() - state.runStartedAt) : "00:00";
+        const roundsDone = data.rounds || state.currentRound || 1;
+        setMissionPill("done", `✅ اجرا کامل شد • ${roundsDone} دور • ${elapsedTxt}`);
+        updateLiveActivity(`✅ ماموریت در ${roundsDone} دور و مدت ${elapsedTxt} به پایان رسید.`, roundsDone, false);
+
+        const actions = [];
         if (htmlList.length) {
-          updatePreview();
+          actions.push({
+            label: `🌐 پیش‌نمایش زنده (${htmlList[0]})`,
+            className: "primary",
+            onClick: () => { openFile(htmlList[0]).then(() => switchEditorTab("preview")); }
+          });
         }
-        const summary = data.summary || `پایان در ${data.rounds || 1} دور | تایید: ${data.approved ? "✅" : "⚠️"} | تست‌ها: ${data.tests_passed ? "✅" : "⚠️"}`;
-        addChatMessage("system", "✅ پایان اجرا", summary, htmlList);
+        const pyMain = state.files.find((f) => f === "main.py" || f.endsWith(".py"));
+        if (pyMain) {
+          actions.push({
+            label: `▶ اجرای ${pyMain}`,
+            className: "run-btn",
+            onClick: () => { openFile(pyMain).then(() => runActiveCode("auto")); }
+          });
+        }
+        if (state.runId) {
+          actions.push({
+            label: "📦 دانلود ZIP",
+            className: "mini-btn",
+            onClick: () => window.open(`/api/download/${encodeURIComponent(state.runId)}`, "_blank")
+          });
+        }
+
+        const summary = data.summary || `پایان در ${roundsDone} دور (${elapsedTxt}) | تایید نهایی: ${data.approved ? "✅" : "⚠️"} | تست‌ها: ${data.tests_passed ? "✅" : "⚠️"}`;
+        addChatMessage("system", "✅ پایان اجرا و آماده بهره‌برداری", summary, htmlList, { actions });
+        showToast("✅ پروژه با موفقیت تکمیل شد!", "ok");
       } else if (ev === "stopped") {
+        stopMissionTimer();
         resetAgentStates();
         refreshWorkspaceFiles(true);
+        setMissionPill("stopped", "⏹ اجرا توسط کاربر متوقف شد");
+        updateLiveActivity("⏹ اجرا توسط کاربر متوقف شد.", state.currentRound, false);
         addChatMessage("system", "⏹ متوقف شد", data.message || "اجرا توسط کاربر متوقف شد.");
+        showToast("⏹ اجرا متوقف شد");
       } else if (ev === "error") {
+        stopMissionTimer();
         resetAgentStates();
         refreshWorkspaceFiles(true);
+        setMissionPill("error", "❌ خطا در اجرای تیم");
+        updateLiveActivity("❌ خطا رخ داد — جزئیات در پنل چت", state.currentRound, false);
         addChatMessage("security", "❌ خطا", data.message || "خطای غیرمنتظره");
+        showToast("❌ خطا در اجرای تیم", "err");
       }
     }
 
@@ -2237,15 +2958,24 @@ print("Hello from Cursor Multi-Agent Studio!")
 
       state.runningTeam = true;
       state.stopRequested = false;
+      state.completedAgentIds.clear();
       state.teamAbortController = new AbortController();
       $("startTeamBtn").disabled = true;
       $("startTeamBtn").textContent = "⏳ در حال اجرا...";
       $("stopTeamBtn").style.display = "inline-flex";
       $("stopTeamBtn").disabled = false;
-      renderAgentsList();
 
       const enableLoop = $("enableLoopChk").checked;
       const maxRounds = clampRoundsUI($("maxRoundsInput").value);
+      state.loopEnabledRun = enableLoop;
+      state.totalRounds = enableLoop ? maxRounds : 1;
+      state.currentRound = 1;
+
+      startMissionTimer();
+      setMissionPill("running", "⚡ در حال اتصال و راه‌اندازی تیم ایجنت‌ها...");
+      updateLiveActivity("در حال ارسال ماموریت به تیم ایجنت‌ها...", 1, true);
+      renderAgentsList();
+
       const fallbackModel = enabledAgents[0].model || DEFAULT_MODELS[0];
       const findModel = (rt) => (state.agents.find((a) => a.role_type === rt) || {}).model || fallbackModel;
 
@@ -2274,6 +3004,9 @@ print("Hello from Cursor Multi-Agent Studio!")
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
+          stopMissionTimer();
+          setMissionPill("error", "❌ خطای شروع اجرا");
+          updateLiveActivity("❌ شروع ماموریت ناموفق بود", 1, false);
           addChatMessage("security", "❌ خطای شروع", err.detail || `HTTP ${res.status}`);
           return;
         }
@@ -2296,12 +3029,18 @@ print("Hello from Cursor Multi-Agent Studio!")
           }
         }
       } catch (err) {
+        stopMissionTimer();
         if (state.stopRequested || (err && err.name === "AbortError")) {
+          setMissionPill("stopped", "⏹ اجرا توسط کاربر متوقف شد");
+          updateLiveActivity("⏹ اجرا توسط کاربر متوقف شد.", state.currentRound, false);
           addChatMessage("system", "⏹ متوقف شد", "اجرای تیم ایجنت‌ها توسط کاربر متوقف شد.");
         } else {
+          setMissionPill("error", "❌ خطای شبکه");
+          updateLiveActivity("❌ خطا در ارتباط با سرور", state.currentRound, false);
           addChatMessage("security", "❌ خطای شبکه", String(err));
         }
       } finally {
+        stopMissionTimer();
         state.runningTeam = false;
         state.teamAbortController = null;
         $("startTeamBtn").disabled = false;
@@ -2315,6 +3054,7 @@ print("Hello from Cursor Multi-Agent Studio!")
       if (!state.runningTeam) return;
       state.stopRequested = true;
       $("stopTeamBtn").disabled = true;
+      setMissionPill("stopped", "⏹ در حال توقف فوری...");
       const currentRunId = state.runId;
       if (currentRunId) {
         fetch(`/api/run/${encodeURIComponent(currentRunId)}/stop`, { method: "POST" }).catch(() => {});
@@ -2339,6 +3079,7 @@ print("Hello from Cursor Multi-Agent Studio!")
     loadRolePresets();
     updateLineNumbers();
     updateActiveFileLabel();
+    updatePreviewTabBadge();
     checkProviderStatus();
   </script>
 </body>

@@ -319,5 +319,9 @@ def test_large_files_and_html_listed_in_run_files(tmp_path: Path) -> None:
         html = client.get("/").text
         assert "syncLiveFiles" in html
         assert "getBestHtmlFile" in html
+        assert "missionStatusPill" in html
+        assert "liveActivityPanel" in html
+        assert "pipelineStepper" in html
+        assert "showThinkingBubble" in html
     finally:
         server.RUN_WORKSPACES.pop(run_id, None)
